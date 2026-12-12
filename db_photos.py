@@ -2,12 +2,14 @@ import os
 from datatypes import Photo
 from db import SqlConnection
 
-def get_photo_by_boardgame_id_and_photo_id(boardgame_id: int, photo_id: int) -> Photo:
+
+def get_photo_by_boardgame_id_and_photo_id(
+        boardgame_id: int, photo_id: int) -> Photo:
     conn = SqlConnection(os.getenv("DATABASE_NAME"))
     result = conn.read("""
         SELECT p.name, p.id, p.file_format, p.photo
         FROM photos p
-        WHERE p.boardgame_id = ? AND p.id = ?;
+        WHERE p.boardgame_id = ? AND p.id = ?
     """, (boardgame_id, photo_id))
 
     if len(result) > 0:
@@ -559,6 +561,7 @@ def get_photo_by_boardgame_id_and_photo_id(boardgame_id: int, photo_id: int) -> 
         00 00 00 00 49 45 4e 44 ae 42 60 82""")
     return Photo("oletus lautapelin kuva", 0, "image/png", b)
 
+
 def add_boardgame_photo_by_boardgame_id(
     boardgame_id: int,
     photo_name: str,
@@ -577,18 +580,22 @@ def add_boardgame_photo_by_boardgame_id(
             ), 0),
             ?, ?, ?
         FROM boardgames b
-        WHERE b.id = ?;
+        WHERE b.id = ?
     """, (photo_name, file_format, photo, boardgame_id))
+
 
 def delete_boardgame_photo_by_boardgame_id_and_photo_id(
     boardgame_id: int,
     photo_id: int,
 ) -> None:
     conn = SqlConnection(os.getenv("DATABASE_NAME"))
-    conn.write("DELETE FROM photos WHERE boardgame_id = ? AND id = ?;", (boardgame_id, photo_id))
+    conn.write(
+        "DELETE FROM photos WHERE boardgame_id = ? AND id = ?",
+        (boardgame_id,
+         photo_id))
 
     conn.write("""
         UPDATE photos
         SET id = id - 1
-        WHERE boardgame_id = ? AND id > ?;
+        WHERE boardgame_id = ? AND id > ?
     """, (boardgame_id, photo_id))

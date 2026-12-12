@@ -20,7 +20,7 @@ def get_reviews_by_boardgame_id(
         JOIN users u ON u.id = r.user_id
         WHERE r.boardgame_id = ?
         ORDER BY r.rowid DESC
-        LIMIT ? OFFSET ?;
+        LIMIT ? OFFSET ?
     """, (
         boardgame_id,
         int(os.getenv("PAGE_SIZE")),
@@ -36,7 +36,7 @@ def get_reviews_by_boardgame_id(
 def get_number_of_boardgame_reviews(boardgame_id: int) -> int:
     conn = SqlConnection(os.getenv("DATABASE_NAME"))
     n = conn.read(
-        "SELECT COUNT(*) FROM ratings WHERE boardgame_id = ?;",
+        "SELECT COUNT(*) FROM ratings WHERE boardgame_id = ?",
         (boardgame_id,)
     )
     return n[0][0]
@@ -50,7 +50,7 @@ def get_user_review_stats(user_id: int) -> tuple[int, int, bool] | None:
             COALESCE(CAST(ROUND(AVG(rating) * 2) AS INTEGER) / 2, 0),
             COALESCE(CAST(ROUND(AVG(rating) * 2) AS INTEGER) % 2, 0)
         FROM ratings
-        WHERE user_id = ?;
+        WHERE user_id = ?
     """, (user_id,))
     return result[0] if result else None
 
@@ -62,5 +62,5 @@ def upsert_review(boardgame_id: int, review: Review) -> None:
         VALUES (?, ?, ?, ?)
         ON CONFLICT(boardgame_id, user_id) DO UPDATE SET
             rating = excluded.rating,
-            review = excluded.review;
+            review = excluded.review
     """, (boardgame_id, review.user.id, review.rating, review.text))

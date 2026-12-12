@@ -22,13 +22,13 @@ def insert_reservation(
             SELECT COUNT(*)
             FROM reservation
             WHERE boardgame_id = ?
-                AND NOT (end_time <= ? OR start_time >= ?);
+                AND NOT (end_time <= ? OR start_time >= ?)
         """, (boardgame_id, start_text, end_text)).fetchone()[0]
 
         total_copies = conn.execute("""
             SELECT COALESCE(SUM(user_games + reserved_user_games), 0)
             FROM users_boardgames
-            WHERE boardgame_id = ?;
+            WHERE boardgame_id = ?
         """, (boardgame_id,)).fetchone()[0]
 
         if overlapping_count >= total_copies:
@@ -39,7 +39,7 @@ def insert_reservation(
             FROM users_boardgames
             WHERE boardgame_id = ? AND user_games > 0
             ORDER BY user_id
-            LIMIT 1;
+            LIMIT 1
         """, (boardgame_id,)).fetchone()
         if owner is None:
             return False
@@ -48,12 +48,12 @@ def insert_reservation(
             UPDATE users_boardgames
             SET user_games = user_games - 1,
                 reserved_user_games = reserved_user_games + 1
-            WHERE user_id = ? AND boardgame_id = ?;
+            WHERE user_id = ? AND boardgame_id = ?
         """, (owner[0], boardgame_id))
         conn.execute("""
             INSERT INTO reservation
                 (start_time, end_time, reserver, game_owner, boardgame_id)
-            VALUES (?, ?, ?, ?, ?);
+            VALUES (?, ?, ?, ?, ?)
         """, (start_text, end_text, user_id, owner[0], boardgame_id))
     return True
 
@@ -67,7 +67,7 @@ def has_user_reserved_boardgame(user_id: int, boardgame_id: int) -> bool:
         WHERE reserver = ?
             AND boardgame_id = ?
             AND end_time > ?
-        LIMIT 1;
+        LIMIT 1
     """, (user_id, boardgame_id, format_time(now)))
     return bool(reserved)
 
@@ -85,7 +85,7 @@ def can_be_reserved(boardgame_id: int, start: datetime, end: datetime) -> bool:
                 SELECT COALESCE(SUM(user_games + reserved_user_games), 0)
                 FROM users_boardgames
                 WHERE boardgame_id = ?
-            );
+            )
     """, (boardgame_id, format_time(start), format_time(end), boardgame_id))
     return bool(result[0][0])
 
@@ -102,7 +102,7 @@ def get_boardgame_names_with_user_has_active_reservation(
         WHERE r.end_time > ?
             AND r.reserver = ?
         ORDER BY r.id
-        LIMIT ? OFFSET ?;
+        LIMIT ? OFFSET ?
     """, (
         format_time(datetime.now()),
         user_id,
@@ -122,7 +122,7 @@ def set_boardgame_returned(boardgame: Boardgame, user_id: int) -> None:
             FROM reservation
             WHERE boardgame_id = ? AND reserver = ? AND end_time > ?
             ORDER BY id DESC
-            LIMIT 1;
+            LIMIT 1
         """, (boardgame.id, user_id, now)).fetchone()
         if reservation is None:
             return
@@ -130,13 +130,13 @@ def set_boardgame_returned(boardgame: Boardgame, user_id: int) -> None:
         conn.execute("""
             UPDATE reservation
             SET end_time = ?, start_time = MIN(start_time, ?)
-            WHERE id = ?;
+            WHERE id = ?
         """, (now, now, reservation[0]))
         conn.execute("""
             UPDATE users_boardgames
             SET reserved_user_games = MAX(reserved_user_games - 1, 0),
                 user_games = user_games + 1
-            WHERE boardgame_id = ? AND user_id = ?;
+            WHERE boardgame_id = ? AND user_id = ?
         """, (boardgame.id, reservation[1]))
 
 
@@ -145,6 +145,6 @@ def get_number_of_user_reservations(user_id: int) -> int:
     n = conn.read("""
         SELECT COUNT(*)
         FROM reservation
-        WHERE reserver = ? AND end_time > ?;
+        WHERE reserver = ? AND end_time > ?
     """, (user_id, format_time(datetime.now())))
     return n[0][0]

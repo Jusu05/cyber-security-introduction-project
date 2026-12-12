@@ -74,7 +74,7 @@ SELECT_BOARDGAME = """
             WHERE boardgame_id = b.id
         ) AS photo_count
 
-    FROM boardgames b;
+    FROM boardgames b
 """
 
 
@@ -100,12 +100,12 @@ def insert_boardgame(boardgame_name: str, user_id: int) -> int:
     try:
         with conn.transaction() as conn:
             boardgame_id = conn.execute(
-                "INSERT INTO boardgames (name) VALUES (?);",
+                "INSERT INTO boardgames (name) VALUES (?)",
                 (boardgame_name,)
             ).lastrowid
             conn.execute("""
                 INSERT INTO users_boardgames (user_id, boardgame_id, user_games)
-                VALUES (?, ?, 0);
+                VALUES (?, ?, 0)
             """, (user_id, boardgame_id))
     except sqlite3.Error as e:
         raise DatabaseError from e
@@ -134,7 +134,7 @@ def update_boardgame(
                         description = ?,
                         number_of_players = ?,
                         duration = ?
-                    WHERE id = ?;
+                    WHERE id = ?
                 """, (
                     boardgame.name,
                     boardgame.description,
@@ -143,25 +143,25 @@ def update_boardgame(
                     boardgame.id
                 ))
                 conn.execute(
-                    "DELETE FROM boardgame_categories WHERE boardgame_id = ?;",
+                    "DELETE FROM boardgame_categories WHERE boardgame_id = ?",
                     (boardgame.id,)
                 )
                 conn.executemany("""
                     INSERT INTO boardgame_categories (boardgame_id, category_id)
-                    VALUES (?, ?);
+                    VALUES (?, ?)
                 """, [(boardgame.id, i) for i in set(boardgame.category_ids)])
 
             if users_games is not None:
                 updated = conn.execute("""
                     UPDATE users_boardgames
                     SET user_games = ?
-                    WHERE user_id = ? AND boardgame_id = ?;
+                    WHERE user_id = ? AND boardgame_id = ?
                 """, (users_games, user_id, boardgame.id)).rowcount
                 if updated == 0:
                     conn.execute("""
                         INSERT INTO users_boardgames
                             (user_id, boardgame_id, user_games)
-                        VALUES (?, ?, ?);
+                        VALUES (?, ?, ?)
                     """, (user_id, boardgame.id, users_games))
     except sqlite3.Error as e:
         raise DatabaseError from e
@@ -172,11 +172,11 @@ def delete_boardgame(boardgame: Boardgame, user_id: int) -> None:
     with conn.transaction() as conn:
         conn.execute("""
             DELETE FROM users_boardgames
-            WHERE boardgame_id = ? AND user_id = ? AND reserved_user_games = 0;
+            WHERE boardgame_id = ? AND user_id = ? AND reserved_user_games = 0
         """, (boardgame.id, user_id))
 
         owners = conn.execute(
-            "SELECT COUNT(*) FROM users_boardgames WHERE boardgame_id = ?;",
+            "SELECT COUNT(*) FROM users_boardgames WHERE boardgame_id = ?",
             (boardgame.id,)
         ).fetchone()[0]
         if owners > 0:
@@ -186,11 +186,11 @@ def delete_boardgame(boardgame: Boardgame, user_id: int) -> None:
             "photos", "ratings", "reservation", "boardgame_categories"
         ):
             conn.execute(
-                f"DELETE FROM {table} WHERE boardgame_id = ?;",
+                f"DELETE FROM {table} WHERE boardgame_id = ?",
                 (boardgame.id,)
             )
         conn.execute(
-            "DELETE FROM boardgames WHERE id = ?;", (boardgame.id,)
+            "DELETE FROM boardgames WHERE id = ?", (boardgame.id,)
         )
 
 
@@ -198,7 +198,7 @@ def get_boardgame_by_name(boardgame_name: str) -> Boardgame | None:
     conn = SqlConnection(os.getenv("DATABASE_NAME"))
     result = conn.read(
         SELECT_BOARDGAME
-        + " WHERE b.name = ?;", (boardgame_name,)
+        + " WHERE b.name = ?", (boardgame_name,)
     )
     return row_to_boardgame(result[0]) if result else None
 
@@ -207,7 +207,7 @@ def get_boardgame_by_id(boardgame_id: int) -> Boardgame | None:
     conn = SqlConnection(os.getenv("DATABASE_NAME"))
     result = conn.read(
         SELECT_BOARDGAME
-        + " WHERE b.id = ?;", (boardgame_id,)
+        + " WHERE b.id = ?", (boardgame_id,)
     )
     return row_to_boardgame(result[0]) if result else None
 
@@ -236,7 +236,7 @@ def get_boardgame_page(page_num: int) -> list[Boardgame] | None:
                 AND user_games + reserved_user_games > 0)
         ORDER BY b.id
         LIMIT ?
-        OFFSET ?;
+        OFFSET ?
     """, (get_page_size(), page_num * get_page_size()))
     return [row_to_boardgame(row) for row in result] or None
 
@@ -249,7 +249,7 @@ def get_user_boardgames(user_id: int, page_num: int) -> list[Boardgame] | None:
             SELECT boardgame_id FROM users_boardgames WHERE user_id = ?
         )
         ORDER BY b.id
-        LIMIT ? OFFSET ?;
+        LIMIT ? OFFSET ?
     """, (user_id, get_page_size(), page_num * get_page_size()))
     return [row_to_boardgame(row) for row in result] or None
 
@@ -257,7 +257,7 @@ def get_user_boardgames(user_id: int, page_num: int) -> list[Boardgame] | None:
 def get_number_of_user_boardgames(user_id: int) -> int:
     conn = SqlConnection(os.getenv("DATABASE_NAME"))
     n = conn.read(
-        "SELECT COUNT(*) FROM users_boardgames WHERE user_id = ?;",
+        "SELECT COUNT(*) FROM users_boardgames WHERE user_id = ?",
         (user_id,)
     )
     return n[0][0]
@@ -296,7 +296,7 @@ def search_boardgames(
                 WHERE boardgame_id = b.id
                     AND user_games + reserved_user_games > 0)
         ORDER BY b.id
-        LIMIT ? OFFSET ?;
+        LIMIT ? OFFSET ?
     """, (
             create_like_pattern(search_word),
             more_players,
@@ -337,7 +337,7 @@ def count_search_boardgames(
             (SELECT 1
             FROM users_boardgames
             WHERE boardgame_id = b.id
-                AND user_games + reserved_user_games > 0);
+                AND user_games + reserved_user_games > 0)
     """, (
         create_like_pattern(search_word),
         more_players,
@@ -355,12 +355,12 @@ def get_boardgame_categories() -> list[tuple[int, str]]:
     result = conn.read("""
         SELECT id, category
         FROM categories
-        ORDER BY IIF(id = 0, 1, 0), id;
+        ORDER BY IIF(id = 0, 1, 0), id
     """)
     return result or [(0, "muu")]
 
 
 def get_max_boardgame_category_id() -> int:
     conn = SqlConnection(os.getenv("DATABASE_NAME"))
-    result = conn.read("SELECT MAX(id) FROM categories;")
+    result = conn.read("SELECT MAX(id) FROM categories")
     return result[0][0] or 0

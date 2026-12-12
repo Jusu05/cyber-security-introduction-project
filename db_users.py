@@ -7,7 +7,7 @@ from db import SqlConnection
 def get_user_by_id(user_id: int) -> User | None:
     conn = SqlConnection(os.getenv("DATABASE_NAME"))
     user = conn.read(
-        "SELECT username, password FROM users WHERE id = ? ",
+        "SELECT username, password FROM users WHERE id = ?",
         (user_id,)
     )
 
@@ -19,7 +19,7 @@ def get_user_by_id(user_id: int) -> User | None:
 def get_user_by_username(username: str) -> User | None:
     conn = SqlConnection(os.getenv("DATABASE_NAME"))
     user = conn.read(
-        "SELECT id, password FROM users WHERE username = ? ",
+        "SELECT id, password FROM users WHERE username = ?",
         (username,)
     )
 
@@ -34,7 +34,7 @@ def insert_user(username: str, password: str) -> None:
         raise ValueError("username is longer than 100 character")
     try:
         conn.write(
-            "INSERT INTO users (username, password) VALUES (?,?) ",
+            "INSERT INTO users (username, password) VALUES (?,?)",
             (username, password)
         )
     except sqlite3.IntegrityError as e:
@@ -171,7 +171,7 @@ def get_avatar_by_username(username: str) -> Photo:
 def has_avatar(user_id: int) -> bool:
     conn = SqlConnection(os.getenv("DATABASE_NAME"))
     result = conn.read(
-        "SELECT 1 FROM avatars WHERE user_id = ? ", (user_id,)
+        "SELECT 1 FROM avatars WHERE user_id = ?", (user_id,)
     )
     return bool(result)
 
@@ -191,7 +191,7 @@ def set_avatar(user_id: int, name: str, photo: bytes,
 
 def delete_avatar(user_id: int) -> None:
     conn = SqlConnection(os.getenv("DATABASE_NAME"))
-    conn.write("DELETE FROM avatars WHERE user_id = ? ", (user_id,))
+    conn.write("DELETE FROM avatars WHERE user_id = ?", (user_id,))
 
 
 def update_user(user_id: int, username: str, password: str | None) -> None:
@@ -201,12 +201,12 @@ def update_user(user_id: int, username: str, password: str | None) -> None:
     try:
         if password is None:
             conn.write(
-                "UPDATE users SET username = ? WHERE id = ? ",
+                "UPDATE users SET username = ? WHERE id = ?",
                 (username, user_id)
             )
         else:
             conn.write(
-                "UPDATE users SET username = ?, password = ? WHERE id = ? ",
+                "UPDATE users SET username = ?, password = ? WHERE id = ?",
                 (username, password, user_id)
             )
     except sqlite3.IntegrityError as e:
