@@ -1,10 +1,8 @@
 import re
 import os
-import sys
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
-from flask import Flask, Response, render_template, redirect, request, \
-    session, url_for
+from flask import Flask, Response, render_template, redirect, request, session, url_for
 from werkzeug.security import generate_password_hash, check_password_hash
 
 import db_boardgames
@@ -13,8 +11,7 @@ import db_reservations
 import db_reviews
 import db_users
 import db_users_boardgames
-from security import CSRFProtect, LoginManager, login_user, login_required, \
-    logout_user, current_user
+from security import CSRFProtect, LoginManager, login_user, login_required, logout_user, current_user
 from env_parser import load_dotenv
 from datatypes import Boardgame, DatabaseError, Photo, Review, User
 
@@ -24,26 +21,30 @@ app = Flask(__name__)
 app.config.from_mapping(
     SESSION_COOKIE_SAMESITE="Strict",
     SECRET_KEY=os.getenv("SECRET_KEY"),
-    MAX_CONTENT_LENGTH=1024*1024,
+    MAX_CONTENT_LENGTH=1024 * 1024,
 )
 csrf = CSRFProtect(app)
 login_manager = LoginManager(app)
 login_manager.login_view = "login"
 
+
 @login_manager.user_loader
 def load_user(user_id: int) -> User | None:
     return db_users.get_user_by_id(user_id)
+
 
 @app.before_request
 def create_user_session() -> None:
     if current_user.is_authenticated:
         session.setdefault(str(current_user.id), {})
 
+
 @app.after_request
 def save_user_session(response: Response) -> Response:
     session.modified = True
     response.headers["X-Content-Type-Options"] = "nosniff"
     return response
+
 
 @app.context_processor
 def inject_flags() -> dict:
@@ -56,14 +57,15 @@ def inject_flags() -> dict:
 def user_session() -> dict:
     return session.setdefault(str(current_user.id), {})
 
+
 def page_from_target(target: str, fallback: int) -> int:
     try:
         return max(0, int(target.split(" ", 1)[1]) - 1)
     except (IndexError, ValueError):
         return fallback
 
+
 def read_photo_upload() -> tuple[str | None, bytes, str, str]:
-    
     upload = request.files.get("photo")
     if upload is None or not upload.filename:
         return "Kuvaa ei ole valittu", b"", "", ""
@@ -81,6 +83,8 @@ def read_photo_upload() -> tuple[str | None, bytes, str, str]:
     else:
         return "Tiedostotyyppiä ei tueta", b"", "", ""
     return None, data, mimetype, upload.filename[:100]
+
+
 @app.route("/", methods=["GET", "POST"])
 def index() -> str:
     page = request.form.get("selected boardgames", 0, int)
@@ -92,7 +96,7 @@ def index() -> str:
     total = db_boardgames.get_number_of_boardgames()
 
     if request.method == "POST":
-        target = request.form.get("target") 
+        target = request.form.get("target")
         match target:
             case "next page boardgames":
                 page += 1
@@ -109,7 +113,7 @@ def index() -> str:
 
         match target:
             case "search":
-                search_word = request.form.get("search_word") 
+                search_word = request.form.get("search_word")
                 if len(search_word) <= 100:
                     total = db_boardgames.count_search_boardgames(
                         search_word, 0, 10 * 60, None, 0, 100
@@ -142,7 +146,7 @@ def index() -> str:
                     category_id = index_validate_category_id()
                     error_text = error_text.strip()
 
-                    search_word = request.form.get("search_word") 
+                    search_word = request.form.get("search_word")
 
                     if len(error_text) == 0:
                         total = db_boardgames.count_search_boardgames(
@@ -202,6 +206,7 @@ def index_validate_time_search() -> tuple[int, int, str]:
 
     return duration_longer, duration_shorter, error_text
 
+
 def index_validate_player_search() -> tuple[int, int, str]:
     more_players = request.form.get("more players", 0, type=int)
     less_players = request.form.get("less players", 100, type=int)
@@ -213,6 +218,7 @@ def index_validate_player_search() -> tuple[int, int, str]:
         error_text = "Pelaajien pienin määrä on suurempi kuin suurin määrä"
 
     return more_players, less_players, error_text
+
 
 def index_validate_category_id() -> int | None:
     category_id = request.form.get("category_id", None)
@@ -248,6 +254,7 @@ def make_page_info_tuple(
     window_start = max(0, min(page - 5 // 2, page_count - 5))
     return (page, window_start, page_count)
 
+
 @app.route("/login", methods=["GET", "POST"])
 def login() -> Response | str:
     error_text = None
@@ -269,6 +276,7 @@ def login() -> Response | str:
         login_screen=True,
         error_text=error_text
     )
+
 
 @app.route("/create_user", methods=["GET", "POST"])
 def create_user() -> Response | str:
@@ -328,6 +336,7 @@ def logout() -> Response:
     logout_user()
     return redirect(url_for("index"))
 
+
 @app.route("/user", methods=["GET", "POST"])
 @login_required
 def user_page() -> Response | str:
@@ -339,7 +348,7 @@ def user_page() -> Response | str:
     error_text_user = error_text_photo = None
 
     if request.method == "POST":
-        target = request.form.get("target") 
+        target = request.form.get("target")
         match target:
             case "next page boardgames":
                 boardgame_page_num += 1
@@ -384,10 +393,10 @@ def user_page() -> Response | str:
         db_reservations.get_number_of_user_reservations(current_user.id),
         page_size
     )
-    reservations =        db_reservations.get_boardgame_names_with_user_has_active_reservation(
-            current_user.id,
-            reservation_page_info[0]
-        )
+    reservations = db_reservations.get_boardgame_names_with_user_has_active_reservation(
+        current_user.id,
+        reservation_page_info[0]
+    )
     boardgames_page = make_page_info_tuple(
         boardgame_page_num,
         db_boardgames.get_number_of_user_boardgames(current_user.id),
@@ -410,7 +419,6 @@ def user_page() -> Response | str:
 
 
 def update_user_info() -> str | None:
-    
     errors = []
     username = request.form.get("username", "").strip()
     new_password = request.form.get("new_password_1", "")
@@ -450,7 +458,6 @@ def update_user_info() -> str | None:
 
 
 def add_avatar() -> str | None:
-    
     error_text, photo_bytes, mimetype, filename = read_photo_upload()
     if not error_text:
         db_users.set_avatar(current_user.id, filename, photo_bytes, mimetype)
@@ -598,14 +605,12 @@ def edit_total(boardgame_id: int) -> tuple[int, int]:
 
     game_session = user_session().get(str(boardgame_id), {})
 
-
     return game_session.get("users_games", free + reserved), reserved
 
 
 def step_photo(
     boardgame: Boardgame, photo_id: int, step: int, edit_mode: bool
 ) -> Photo:
-    
     count = boardgame.number_of_photos or 0
     last = count if edit_mode else count - 1
     new_id = max(0, min(photo_id + step, last))
@@ -634,15 +639,13 @@ def boardgame_page_edit(
     if not user_owns(boardgame.id):
         return redirect(url_for("boardgame_page", boardgame_id=boardgame.id))
 
-
     user_session().pop(str(boardgame.id), None)
-
-
 
     return render_edit_boardgame(
         boardgame, photo, edit_total(boardgame.id)[0],
         reviews, review_page_info
     )
+
 
 @login_required
 def boardgame_page_delete(
@@ -667,6 +670,7 @@ def boardgame_page_delete(
         review_page_info=review_page_info
     )
 
+
 @login_required
 def boardgame_page_delete_confirm(boardgame_id: int) -> Response:
     boardgame = db_boardgames.get_boardgame_by_id(boardgame_id)
@@ -683,6 +687,7 @@ def boardgame_page_delete_confirm(boardgame_id: int) -> Response:
     if db_boardgames.get_boardgame_by_id(boardgame_id):
         return redirect(url_for("boardgame_page", boardgame_id=boardgame_id))
     return redirect(url_for("index"))
+
 
 @login_required
 def boardgame_page_update(
@@ -701,12 +706,9 @@ def boardgame_page_update(
         edited.id = boardgame_id
         users_games = None
 
-
         if str(boardgame_id) in user_session():
             users_games = max(0, total - reserved)
             del user_session()[str(boardgame_id)]
-
-
 
         db_boardgames.update_boardgame(edited, current_user.id, users_games)
         return redirect(url_for("boardgame_page", boardgame_id=boardgame_id))
@@ -716,6 +718,7 @@ def boardgame_page_update(
         boardgame, photo, total, reviews, review_page_info,
         error_text_boardgame=error_text
     )
+
 
 @login_required
 def boardgame_page_review(
@@ -734,6 +737,7 @@ def boardgame_page_review(
         error_text_review=error_text
     )
 
+
 @login_required
 def boardgame_page_change_copies(
     target: str,
@@ -746,17 +750,15 @@ def boardgame_page_change_copies(
         return redirect(url_for("boardgame_page", boardgame_id=boardgame.id))
     boardgame.update(request.form)
     total = change_total_copies(boardgame.id, 1 if target == "plus" else -1)
-    return render_edit_boardgame(boardgame, photo, total, reviews, review_page_info)
+    return render_edit_boardgame(
+        boardgame, photo, total, reviews, review_page_info)
 
 
 def change_total_copies(boardgame_id: int, change: int) -> int:
-    
     total, reserved = edit_total(boardgame_id)
     total = max(total + change, reserved, 1)
 
-
     user_session().setdefault(str(boardgame_id), {})["users_games"] = total
-
 
     return total
 
@@ -787,7 +789,7 @@ def boardgame_page_reserve(
         if start.date() < today:
             booking_error_text = "Alkamispäivä ei voi olla menneisyydessä"
         elif end <= start:
-            booking_error_text =                "Päättymispäivän pitää olla alkamispäivän jälkeen"
+            booking_error_text = "Päättymispäivän pitää olla alkamispäivän jälkeen"
         elif end.date() > today + timedelta(days=30):
             booking_error_text = "Varaus voi päättyä enintään 30 päivän päähän"
         elif db_reservations.has_user_reserved_boardgame(
@@ -811,6 +813,7 @@ def boardgame_page_reserve(
         booking_error_text=booking_error_text,
         cannot_reserve=cannot_reserve
     )
+
 
 def get_dates() -> tuple[str, str, str]:
     today = date.today()
@@ -848,7 +851,6 @@ def add_photo(
     reviews: list[Review] | None = None,
     review_page_info: tuple | None = None
 ) -> str:
-    
     photo_id = request.form.get("photo_id", 0, type=int)
     error_text, photo_bytes, mimetype, filename = read_photo_upload()
 
@@ -897,6 +899,7 @@ def boardgame_photo(boardgame_id: int, photo_id: int) -> Response:
         photo_id
     )
     return Response(photo.bytes, mimetype=photo.file_type)
+
 
 @app.route("/add_boardgame", methods=["GET", "POST"])
 @login_required
@@ -961,11 +964,13 @@ def add_boardgame() -> Response | str:
         boardgame_page_info=boardgame_page_info
     )
 
+
 def get_form_boardgame() -> Boardgame | None:
     boardgame_id = request.form.get("boardgame_id", type=int)
     if boardgame_id is None:
         return None
     return db_boardgames.get_boardgame_by_id(boardgame_id)
+
 
 @login_required
 def add_boardgame_edit(boardgame_id: int | None = None) -> Response | str:
@@ -985,6 +990,7 @@ def add_boardgame_edit(boardgame_id: int | None = None) -> Response | str:
 
     return render_edit_boardgame(boardgame, photo, edit_total(boardgame.id)[0])
 
+
 @login_required
 def add_boardgame_create() -> Response | str:
     error_text = None
@@ -996,7 +1002,8 @@ def add_boardgame_create() -> Response | str:
 
     if not error_text:
         try:
-            boardgame_id = db_boardgames.insert_boardgame(boardgame_name, current_user.id)
+            boardgame_id = db_boardgames.insert_boardgame(
+                boardgame_name, current_user.id)
         except DatabaseError:
             existing = db_boardgames.get_boardgame_by_name(boardgame_name)
             return add_boardgame_edit(existing.id)
@@ -1025,6 +1032,7 @@ def add_boardgame_create() -> Response | str:
         error_text=error_text
     )
 
+
 @login_required
 def add_boardgame_confirm() -> Response | str:
     boardgame = get_form_boardgame()
@@ -1043,9 +1051,9 @@ def add_boardgame_confirm() -> Response | str:
             max(0, max(total, 1) - reserved),
             update_details=owns
         )
-        
+
         user_session().pop(str(boardgame.id), None)
-       
+
         if user_session().get("new_game_added") == boardgame.id:
             del user_session()["new_game_added"]
 
@@ -1063,18 +1071,20 @@ def add_boardgame_confirm() -> Response | str:
         error_text_boardgame=error_text
     )
 
+
 @login_required
 def add_boardgame_cancel() -> Response:
     new_game_id = user_session().pop("new_game_added", None)
     if not new_game_id:
         boardgame = db_boardgames.get_boardgame_by_id(new_game_id)
-        
+
         if boardgame:
             db_boardgames.delete_boardgame(boardgame, current_user.id)
 
         user_session().pop(str(new_game_id), None)
 
     return redirect(url_for("index"))
+
 
 @login_required
 def add_boardgame_change_copies(target: str) -> Response | str:
@@ -1090,27 +1100,30 @@ def add_boardgame_change_copies(target: str) -> Response | str:
 
     return render_edit_boardgame(boardgame, photo, total)
 
+
 @login_required
 def add_boardgame_photo() -> Response | str:
     boardgame = get_form_boardgame()
     if not boardgame:
         return redirect(url_for("add_boardgame"))
-    
+
     if not user_owns(boardgame.id):
         return render_edit_boardgame(
             boardgame, Photo(None, 0, None, None), edit_total(boardgame.id)[0]
         )
-    
+
     return add_photo(boardgame)
+
 
 @login_required
 def add_boardgame_delete_photo() -> Response | str:
     boardgame = get_form_boardgame()
-   
-    if not boardgame  or not user_owns(boardgame.id):
+
+    if not boardgame or not user_owns(boardgame.id):
         return redirect(url_for("add_boardgame"))
-   
+
     return delete_photo(boardgame)
+
 
 @login_required
 def add_boardgame_step_photo(step: int) -> Response | str:
@@ -1120,9 +1133,17 @@ def add_boardgame_step_photo(step: int) -> Response | str:
         return redirect(url_for("add_boardgame"))
 
     boardgame.update(request.form)
-    photo = step_photo(boardgame, request.form.get("photo_id", 0, type=int), step, True)
+    photo = step_photo(
+        boardgame,
+        request.form.get(
+            "photo_id",
+            0,
+            type=int),
+        step,
+        True)
 
     return render_edit_boardgame(boardgame, photo, edit_total(boardgame.id)[0])
+
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=8000)
