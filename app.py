@@ -59,6 +59,25 @@ def page_from_target(target: str, fallback: int) -> int:
     except (IndexError, ValueError):
         return fallback
 
+def read_photo_upload() -> tuple[str | None, bytes, str, str]:
+    
+    upload = request.files.get("photo")
+    if upload is None or not upload.filename:
+        return "Kuvaa ei ole valittu", b"", "", ""
+
+    data = upload.stream.read(MAX_PHOTO_BYTES + 1)
+    if len(data) > MAX_PHOTO_BYTES:
+        return "Lisättävä kuva on liian suuri", b"", "", ""
+
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        mimetype = "image/png"
+    elif data.startswith(b"\xff\xd8\xff"):
+        mimetype = "image/jpeg"
+    elif data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        mimetype = "image/webp"
+    else:
+        return "Tiedostotyyppiä ei tueta", b"", "", ""
+    return None, data, mimetype, upload.filename[:100]
 @app.route("/", methods=["GET", "POST"])
 def index() -> str:
     page = request.form.get("selected boardgames", 0, int)
@@ -308,14 +327,16 @@ def logout() -> Response:
 
 @app.route("/user", methods=["GET", "POST"])
 @login_required
-def user_page() -> str:
+def user_page() -> Response | str:
     page_size = int(os.getenv("PAGE_SIZE"))
 
     boardgame_page_num = request.form.get("selected boardgames", 0, int)
-    reservation_page_num = request.form.get("selected ratings", 0, int)
+    reservation_page_num = request.form.get("selected reservation", 0, int)
+    edit = False
+    error_text_user = error_text_photo = None
 
     if request.method == "POST":
-        target = request.form.get("target")
+        target = request.form.get("target") 
         match target:
             case "next page boardgames":
                 boardgame_page_num += 1
@@ -325,38 +346,48 @@ def user_page() -> str:
                 reservation_page_num += 1
             case "previous page reservation":
                 reservation_page_num = max(0, reservation_page_num - 1)
+            case "edit":
+                edit = True
+            case "confirm":
+                error_text_user = update_user_info()
+                if not error_text_user:
+                    return redirect(url_for("user_page"))
+                edit = True
+            case "photo":
+                error_text_photo = add_avatar()
+                edit = True
+            case "delete photo":
+                db_users.delete_avatar(current_user.id)
+                edit = True
             case _:
                 if target.startswith("boardgames"):
                     boardgame_page_num = page_from_target(target, 0)
                 elif target.startswith("reservation"):
-                    reservation_page_num = int(target.split(" ", 1)[1]) - 1
+                    reservation_page_num = page_from_target(target, 0)
 
-
-    boardgames = db_boardgames.get_user_boardgames(current_user.id, boardgame_page_num)
-    review_stats = db_reviews.get_user_review_stats(current_user.id)
-
-    if request.method == "POST":
-        boardgame = db_boardgames.get_boardgame_by_name(request.form.get("return"))
+        boardgame = db_boardgames.get_boardgame_by_name(
+            request.form.get("return")
+        )
         if boardgame:
             db_reservations.set_boardgame_returned(boardgame, current_user.id)
 
-    total_reservations = db_reservations.get_number_of_user_reservations(
-        current_user.id
+    boardgames = db_boardgames.get_user_boardgames(
+        current_user.id, boardgame_page_num
     )
+    review_stats = db_reviews.get_user_review_stats(current_user.id)
+
     reservation_page_info = make_page_info_tuple(
         reservation_page_num,
-        total_reservations,
+        db_reservations.get_number_of_user_reservations(current_user.id),
         page_size
     )
-    reservations = db_reservations.get_boardgame_names_with_user_has_active_reservation(
-        current_user.id,
-        reservation_page_info[0]
-    )
-
-    total_boardgames = db_boardgames.get_number_of_user_boardgames(current_user.id)
+    reservations =        db_reservations.get_boardgame_names_with_user_has_active_reservation(
+            current_user.id,
+            reservation_page_info[0]
+        )
     boardgames_page = make_page_info_tuple(
         boardgame_page_num,
-        total_boardgames,
+        db_boardgames.get_number_of_user_boardgames(current_user.id),
         page_size
     )
 
@@ -367,136 +398,165 @@ def user_page() -> str:
         review_stats=review_stats,
         reservations=reservations,
         reservation_page_info=reservation_page_info,
-        boardgames_page=boardgames_page
+        boardgames_page=boardgames_page,
+        edit=edit,
+        has_avatar=db_users.has_avatar(current_user.id),
+        error_text_user=error_text_user,
+        error_text_photo=error_text_photo
     )
+
+
+def update_user_info() -> str | None:
+    
+    errors = []
+    username = request.form.get("username", "").strip()
+    new_password = request.form.get("new_password_1", "")
+    repeated_password = request.form.get("new_password_2", "")
+    password_hash = None
+
+    if not username:
+        errors.append("käyttäjänimi ei voi olla tyhjä")
+    elif len(username) > 100:
+        errors.append("käyttäjänimi on liian pitkä")
+
+    if new_password or repeated_password:
+        if not check_password_hash(
+            current_user.password, request.form.get("current_password", "")
+        ):
+            errors.append("nykyinen salasana on väärin")
+        if len(new_password) < 12 or not new_password.strip():
+            errors.append(
+                "uuden salasanan pitää olla vähintään 12 merkkiä pitkä"
+            )
+        elif new_password != repeated_password:
+            errors.append("uudet salasanat eivät ole samoja")
+        elif not errors:
+            password_hash = generate_password_hash(new_password)
+
+    if not errors:
+        try:
+            db_users.update_user(current_user.id, username, password_hash)
+        except DatabaseError:
+            errors.append("valitse toinen käyttäjänimi")
+
+    if errors:
+        return "Virhe käyttäjätietojen päivittämisessä:" + "".join(
+            f"\n{error}" for error in errors
+        )
+    return None
+
+
+def add_avatar() -> str | None:
+    
+    error_text, photo_bytes, mimetype, filename = read_photo_upload()
+    if not error_text:
+        db_users.set_avatar(current_user.id, filename, photo_bytes, mimetype)
+    return error_text
+
 
 @app.route("/boardgame/<int:boardgame_id>", methods=["GET", "POST"])
 def boardgame_page(boardgame_id: int) -> Response | str:
     boardgame = db_boardgames.get_boardgame_by_id(boardgame_id)
-    photo = db_photos.get_photo_by_boardgame_id_and_photo_id(
-        boardgame_id, request.form.get("photo_id", 0, int)
-    )
-
     if not boardgame:
         return redirect(url_for("index"))
 
+    photo = db_photos.get_photo_by_boardgame_id_and_photo_id(
+        boardgame_id, request.form.get("photo_id", 0, int)
+    )
+    target = request.form.get("target") if request.method == "POST" else ""
+
     review_page_num = request.form.get("selected review", 0, int)
+    match target:
+        case "next page review":
+            review_page_num += 1
+        case "previous page review":
+            review_page_num = max(0, review_page_num - 1)
+        case _:
+            if target.startswith("review "):
+                review_page_num = page_from_target(target, 0)
 
-    if request.method == "POST":
-        target = request.form.get("target")
-        match target:
-            case "next page review":
-                review_page_num += 1
-            case "previous page review":
-                review_page_num = max(0, review_page_num - 1)
-            case _:
-                if target.startswith("review "):
-                    review_page_num = int(target.split(" ", 1)[1]) - 1
-    
-    reviews = db_reviews.get_reviews_by_boardgame_id(boardgame.id, review_page_num)
-    total_reviews = db_reviews.get_number_of_boardgame_reviews(boardgame.id)
-
-    page_size = int(os.getenv("PAGE_SIZE"))
+    reviews = db_reviews.get_reviews_by_boardgame_id(
+        boardgame.id, review_page_num
+    )
     review_page_info = make_page_info_tuple(
         review_page_num,
-        total_reviews,
-        page_size
+        db_reviews.get_number_of_boardgame_reviews(boardgame.id),
+        int(os.getenv("PAGE_SIZE"))
     )
+    args = (boardgame, reviews, photo, review_page_info)
 
-    if request.method == "POST":
-        match request.form.get("target"):
-            case "confirm":
-                return boardgame_page_update(boardgame.id, reviews, photo, review_page_info)
-            case "review":
-                return boardgame_page_review(
-                    boardgame,
-                    reviews,
-                    photo,
-                    review_page_info
+    match target:
+        case "confirm":
+            return boardgame_page_update(
+                boardgame.id, reviews, photo, review_page_info
+            )
+        case "review":
+            return boardgame_page_review(*args)
+        case "edit":
+            return boardgame_page_edit(*args)
+        case "delete":
+            return boardgame_page_delete(*args)
+        case "confirm delete":
+            return boardgame_page_delete_confirm(boardgame_id)
+        case "next photo" | "previous photo":
+            edit_mode = bool(request.form.get("number_of_players"))
+            step = 1 if target == "next photo" else -1
+            boardgame.update(request.form)
+            photo = step_photo(boardgame, photo.id, step, edit_mode)
+            if edit_mode and current_user.is_authenticated:
+                return render_edit_boardgame(
+                    boardgame, photo, edit_total(boardgame.id)[0],
+                    reviews, review_page_info
                 )
-            case "edit":
-                return boardgame_page_edit(
-                    boardgame,
-                    reviews,
-                    photo,
-                    review_page_info
+        case "delete photo":
+            return boardgame_page_delete_photo(
+                boardgame, reviews, review_page_info
+            )
+        case "photo":
+            return boardgame_page_add_photo(
+                boardgame, reviews, review_page_info
+            )
+        case "minus" | "plus":
+            return boardgame_page_change_copies(
+                target, boardgame, reviews, photo, review_page_info
+            )
+        case "reserve":
+            return boardgame_page_reserve(*args)
+        case "return":
+            if current_user.is_authenticated:
+                db_reservations.set_boardgame_returned(
+                    boardgame, current_user.id
                 )
-            case "delete":
-                return boardgame_page_delete(
-                    boardgame,
-                    reviews,
-                    photo,
-                    review_page_info
-                )
-            case "confirm delete":
-                return boardgame_page_delete_confirm(boardgame_id)
-            case "next photo":
-                can_update_form = request.form.get("number_of_players")
-                if can_update_form:
-                    boardgame.update(request.form)
-                if photo.id + 1 < boardgame.number_of_photos:
-                    photo = db_photos.get_photo_by_boardgame_id_and_photo_id(
-                        boardgame.id,
-                        photo.id + 1
-                    )
-            case "previous photo":
-                can_update_form = request.form.get("number_of_players")
-                if can_update_form:
-                    boardgame.update(request.form)
-                if photo.id - 1 >= 0:
-                    photo = db_photos.get_photo_by_boardgame_id_and_photo_id(
-                        boardgame.id,
-                        photo.id - 1
-                    )
-            case "delete photo":
-                return boardgame_page_delete_photo(
-                    boardgame,
-                    reviews,
-                    review_page_info
-                )
-            case "photo":
-                return boardgame_page_add_photo(
-                    boardgame,
-                    reviews,
-                    review_page_info
-                )
-            case "minus":
-                return boardgame_page_minus(
-                    boardgame,
-                    reviews,
-                    photo,
-                    review_page_info
-                )
-            case "plus":
-                return boardgame_page_plus(
-                    boardgame,
-                    reviews,
-                    photo,
-                    review_page_info
-                )
-            case "reserve":
-                return boardgame_page_reserve(
-                    boardgame,
-                    reviews,
-                    photo,
-                    review_page_info
-                )
-            case "return":
-                if current_user.is_authenticated:
-                    db_reservations.set_boardgame_returned(boardgame, current_user.id)
 
+    return render_view(boardgame, reviews, photo, review_page_info)
+
+
+def render_view(
+    boardgame: Boardgame,
+    reviews: list[Review] | None,
+    photo: Photo,
+    review_page_info: tuple,
+    **extra
+) -> str:
+    context = {
+        "users_has_boardgames": False,
+        "user_reserved_game": False,
+        "today": None,
+        "next_day": None,
+        "next_month": None,
+    }
     if current_user.is_authenticated:
-        users_boardgames = db_users_boardgames.get_user_boardgame_ids(current_user.id)
-        users_has_boardgames = boardgame.id in users_boardgames
         today, next_day, next_month = get_dates()
-        user_reserved_game = db_reservations.has_user_reserved_boardgame(
-                                current_user.id,
-                                boardgame.id
-                            )
-    else:
-        user_reserved_game = users_has_boardgames = False
-        today = next_day = next_month = None
-
+        context.update(
+            users_has_boardgames=user_owns(boardgame.id),
+            user_reserved_game=db_reservations.has_user_reserved_boardgame(
+                current_user.id, boardgame.id
+            ),
+            today=today,
+            next_day=next_day,
+            next_month=next_month,
+        )
+    context.update(extra)
     return render_template(
         "boardgame.html",
         boardgame=boardgame,
