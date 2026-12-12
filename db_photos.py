@@ -1,6 +1,6 @@
 import os
 from datatypes import Photo
-from db_connection import SqlConnection
+from db import SqlConnection
 
 def get_photo_by_boardgame_id_and_photo_id(boardgame_id: int, photo_id: int) -> Photo:
     conn = SqlConnection(os.getenv("DATABASE_NAME"))
