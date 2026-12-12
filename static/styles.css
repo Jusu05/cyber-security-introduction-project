@@ -5,42 +5,30 @@
     --border-color: #000;
     --star-input-width: 18px;
     --star-input-background: #ccc;
-}
-
-.nav-header {
-    border-bottom: var(--border-color);
+}.nav-header {
+    border-bottom: 1px solid var(--border-color);
     margin-bottom: 0.25rem;
-}
-
-.nav-inner {
+}.nav-inner {
     margin: 0 auto;
     display: flex;
     align-items: center;
     gap: 1rem;
-}
-
-.brand {
+}.brand {
     font-weight: 700;
     font-size: 1.05rem;
     color: var(--text);
     text-decoration-line: none;
     margin-bottom: 0.25rem;
-}
-
-.nav {
+}.nav {
     flex: 1;
-}
-
-.nav-list {
+}.nav-list {
     display: flex;
     gap: 0.25rem;
     align-items: center;
     list-style: none;
     margin: 0;
     padding: 0;
-}
-
-.nav-link {
+}.nav-link {
     display: inline-block;
     padding: 0.4rem 0.6rem;
     text-decoration-line: none;
@@ -49,9 +37,7 @@
     color: var(--text);
     border: 1px solid var(--border-color);
     margin-bottom: 0.25rem;
-}
-
-.boardgame-card {
+}.boardgame-card {
     display: flex;
     align-items: flex-start;
     max-width: 510px;
@@ -62,62 +48,47 @@
     border: 2px solid var(--border-color);
     color: var(--text);
     background: var(--background);
-}
-
-.boardgame-card:hover {
+}.boardgame-card:hover {
     filter: brightness(85%);
-}
-
-.boardgame-page {
+}.boardgame-page {
     display: flex;
     gap: 20px;
     align-items: flex-start;
-}
-
-.boardgame-thumb {
+}.boardgame-thumb {
     width: 220px;
     height: 220px;
     border: 2px solid var(--border-color);
     border-radius: 18px;
     box-sizing: border-box;
     flex: 0 0 auto;
-}
-
-.boardgame-info {
+    object-fit: cover;
+}.boardgame-info {
     display: flex;
     flex-direction: column;
     justify-content: flex-start;
     flex: 1 1 auto;
-}
-
-.boardgame-info .property{
+}.boardgame-info .property{
     margin-top: 6px;
     font-size: 16px;
-}
-
-.boardgame-info .description {
+}.boardgame-info .description {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
     font-size: 16px;
     line-height: 1.6;
     margin: 10px 0 0;
-}
-
-.boardgame-title {
+}.boardgame-title {
     margin: 0;
     font-size: 40px;
     font-weight: 700;
     line-height: 1;
     letter-spacing: 0.5px;
-}
-
-.boardgame-page-image-column {
+}.boardgame-page-image-column {
     flex-shrink: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 10px;
-}
-
-.boardgame-image {
+}.boardgame-image {
     width: 500px;
     height: 500px;
     border: 1.5px solid var(--border-color);
@@ -125,103 +96,70 @@
     background: var(--background);
     display: flex;
     justify-content: center;
-}
-
-.photo-add-form {
+    object-fit: contain;
+}.photo-add-form {
     margin-top: 30%;
-}
-
-.boardgame-image-selector {
+}.boardgame-image-selector {
     display: flex;
     align-items: center;
     gap: 8px;
-}
-
-.boardgame-image-selector .arrow {
+}.boardgame-image-selector .arrow {
     width: 14px;
     height: 14px;
-}
-
-.boardgame-image-selector .dot {
+}.boardgame-image-selector .dot {
     width: 9px;
     height: 9px;
     border-radius: 50%;
     background: var(--text);
-}
-
-.boardgame-image-selector .dot.inactive {
+}.boardgame-image-selector .dot.inactive {
     opacity: 0.25;
-}
-
-.reviews {
+}.reviews {
     margin-top: 1.25rem;
-}
-
-.review {
+}.review {
     max-width: 510px;
     border: 0.5px solid var(--border-color);
     border-radius: 20px;
     padding: 1.25rem;
     margin-bottom: 0.25rem;
-}
-
-.review .header {
+}.review .header {
    display: flex;
    align-items: center;
    gap: 12px;
    margin-bottom: 12px;
-}
-
-.review .avatar {
+}.review .avatar {
    width: 44px;
    height: 44px;
    border-radius: 50%;
    border: 2px solid var(--border-color);
    flex-shrink: 0;
-}
-
-.review .reviewer {
+}.review .reviewer {
    font-weight: 500;
    font-size: 16px;
    margin: 0;
-}
-
-.review .text {
+}.review .text {
+   white-space: pre-wrap;
+   overflow-wrap: anywhere;
    font-size: 14px;
    line-height: 1.6;
-}
-
-.star {
+}.star {
     margin: 0;
     padding: 0;
-}
-
-.boardgame-page-review-stars {
+}.boardgame-page-review-stars {
     display: flex;
-}
-
-.boardgame-page-heading-stars {
+}.boardgame-page-heading-stars {
     display: flex;
     font-size: 30px;
-}
-
-.boardgame-card-stars {
+}.boardgame-card-stars {
     display: flex;
     font-size: 20px;
-}
-
-.boardgame-page-edit-row {
+}.boardgame-page-edit-row {
     display: flex;
     align-items: center;
     gap: 5px;
-}
-
-.boardgame-tools {
+}.boardgame-tools {
     display: flex;
     gap: 5px;
-}
-
-input[type="password"],
+}input[type="password"],
 input[type="text"] {
     appearance: none;
     background: transparent;
@@ -231,14 +169,10 @@ input[type="text"] {
     font-size: 16px;
     color: var(--text-input);
     outline: none;
-}
-
-input[type="date"] {
+}input[type="date"] {
     border-radius: 5px;
     border: 1px solid var(--border-color);
-}
-
-input[type="number"] {
+}input[type="number"] {
     -webkit-appearance: none;
     appearance: none;
     -moz-appearance: textfield;
@@ -249,39 +183,25 @@ input[type="number"] {
     font-size: 16px;
     color: var(--text-input);
     outline: none;
-}
-
-input[type="number"]::-webkit-inner-spin-button,
+}input[type="number"]::-webkit-inner-spin-button,
 input[type="number"]::-webkit-outer-spin-button {
     -webkit-appearance: none;
     margin: 0;
-}
-
-.player-number-input {
+}.player-number-input {
     width: 20px;
-}
-
-.boardgame-duration-input {
+}.boardgame-duration-input {
     width: 30px;
-}
-
-.boardgame-title-input {
+}.boardgame-title-input {
     font-size: 50px;
     font-weight: 700;
     width: 300px;
-}
-
-.description-input {
+}.description-input {
     width: 400px;
     margin-top: 6px;
-}
-
-.selector-wrapper {
+}.selector-wrapper {
     position: relative;
     width: 180px;
-}
-
-select {
+}select {
     -webkit-appearance: none;
     appearance: none;
     background: transparent;
@@ -293,9 +213,7 @@ select {
     width: 100%;
     outline: none;
     cursor: pointer;
-}
-
-.selector-wrapper::after {
+}.selector-wrapper::after {
     content: '';
     display: block;
     position: absolute;
@@ -307,26 +225,24 @@ select {
     border-bottom: 2px solid #000;
     transform: rotate(45deg);
     pointer-events: none;
-}
-
-.input-stars { 
+}.input-stars { 
     display: flex;
     flex-direction: row-reverse;
     justify-content: flex-end;
-}
-
-.input-stars input[type=radio] { 
-    display: none;
-}
-
-.input-stars label {
+}.input-stars input[type=radio] {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    pointer-events: none;
+}.input-stars input:focus-visible + label {
+    outline: 2px solid var(--text);
+}.input-stars label {
     width: calc(var(--star-input-width)/2);
     height: var(--star-input-width);
     position: relative;
     cursor: pointer;
-}
-
-.input-stars label::before {
+}.input-stars label::before {
     content: '';
     position: absolute;
     top: 0;
@@ -335,27 +251,17 @@ select {
     height: var(--star-input-width);
     clip-path: polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);
     background: var(--star-input-background);
-}
-
-.input-stars label.left { 
+}.input-stars label.left { 
     overflow: hidden; 
-}
-
-.input-stars label.right {
+}.input-stars label.right {
     overflow: hidden;
-}
-
-.input-stars label.left::before {
+}.input-stars label.left::before {
     left: calc(var(--star-input-width)/-2);
-}
-
-.input-stars input:checked ~ label::before,
+}.input-stars input:checked ~ label::before,
 .input-stars label:hover::before,
 .input-stars label:hover ~ label::before {
     background: var(--text);
-}
-
-.user-page .info {
+}.user-page .info {
     border: 1px solid var(--border-color);
     border-radius: 20px;
     font-size: 16px;
@@ -363,63 +269,109 @@ select {
     padding: 5px 5px 5px 5px;
     margin-bottom: 0.25rem;
     width: 300px;
-}
-
-.user-page .avatar {
+}.user-page .avatar {
    width: 200px;
    height: 200px;
    border-radius: 50%;
    border: 2px solid var(--border-color);
-}
-
-.user-page .stars {
+}.user-page .stars {
     display: flex;
-}
-
-.user-page .user {
+}.user-page .user {
     align-items: center;
     margin-bottom: 0.25rem;
-}
-
-.confirmation-box {
-    padding: 0 20px 0 20px;
-    width: 200px;
-    height: 150px;
+}.confirmation-box {
+    padding: 0 20px 20px 20px;
+    width: 260px;
+    min-height: 150px;
     background-color: var(--background);
     color: var(--text);
     border: 1px solid var(--border-color);
     border-radius: 10px;
-    position: relative;
-    left: 40%;
-    top: 40%;
-
-}
-
-.confirmation-overlay {
+}.confirmation-overlay {
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.55);
   z-index: 1000;
-}
-
-.button-none-style {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}.button-none-style {
     background: var(--background);
     border: 0;
-}
-
-.page-selector {
+}.page-selector {
     display: flex;
     align-items: center; 
     gap: 2px;
-}
-
-.page-selector .number {
+}.page-selector .number {
     border: 1px solid var(--border-color);
     border-radius: 2px;
-}
-
-.plus-minus-input {
+}.plus-minus-input {
     display: flex;
     align-items: center;
     gap: 2px;
+}.star {
+    position: relative;
+}/* Half star: an outlined star with the left half filled. */
+.half-star::before {
+    content: "★";
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 50%;
+    overflow: hidden;
+}.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}.error-text {
+    white-space: pre-line;
+}.page-selector .number.selected {
+    background: var(--text);
+    color: var(--background);
+    font-weight: 700;
+}.boardgame-review-input {
+    display: block;
+    width: 100%;
+    min-height: 4rem;
+    box-sizing: border-box;
+    margin-bottom: 0.25rem;
+    resize: vertical;
+}.search-container {
+    margin-bottom: 0.5rem;
+}.reservation {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}.login-screen label {
+    display: block;
+}input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+button:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+}.nav-list form {
+    margin: 0;
+}button.nav-link {
+    background: transparent;
+    font-family: inherit;
+    cursor: pointer;
+}.category-fieldset {
+    max-width: 400px;
+    margin: 6px 0 0;
+    padding: 4px 8px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+}.category-option {
+    display: inline-block;
+    margin-right: 10px;
+    font-size: 14px;
 }

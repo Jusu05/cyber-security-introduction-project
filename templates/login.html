@@ -1,20 +1,25 @@
 {% extends "base.html" %}
 
-{% block title %}Kirjautuminen{% endblock %}
-
-{% block head %}
-{% endblock %}
-
+{% block title %}{% if login_screen %}Kirjautuminen{% else %}Käyttäjän luominen{% endif %}{% endblock %}
 
 {% block content %}
-<div class="login-sceern">
-    <h1>{% if login_screen %} Kirjautuminen {% else %} Käyttäjän luominen {% endif %}</h1>
+<div class="login-screen">
+    <h1>{% if login_screen %}Kirjautuminen{% else %}Käyttäjän luominen{% endif %}</h1>
     <form method="POST">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-        <input type="text" name="username" placeholder="Nimi" value="{{ request.form.get('username', '') }}" required>
-        <input type="password" name="password_1" placeholder="Salasana" required>
+        <div>
+            <label for="username">Nimi</label>
+            <input type="text" id="username" name="username" value="{{ request.form.get('username', '') }}" maxlength="100" autocomplete="username" required>
+        </div>
+        <div>
+            <label for="password_1">Salasana</label>
+            <input type="password" id="password_1" name="password_1" autocomplete="{{ 'current-password' if login_screen else 'new-password' }}" required>
+        </div>
         {% if not login_screen %}
-            <input type="password" name="password_2" placeholder="Salasana uudestaan" required>
+            <div>
+                <label for="password_2">Salasana uudestaan</label>
+                <input type="password" id="password_2" name="password_2" autocomplete="new-password" required>
+            </div>
         {% endif %}
         {% if error_text %}
             {% for row in error_text %}
@@ -22,10 +27,10 @@
             {% endfor %}
         {% endif %}
 
-        <button type="submit">{% if login_screen %} Kirjaudu {% else %} Luo käyttäjä {% endif %}</button>
+        <button type="submit">{% if login_screen %}Kirjaudu{% else %}Luo käyttäjä{% endif %}</button>
     </form>
     {% if login_screen %}
-        <a href="{{ url_for('create_user') }}">ei käyttäjää?</a>
+        <a href="{{ url_for('create_user') }}">Ei käyttäjää?</a>
     {% endif %}
 </div>
 {% endblock %}

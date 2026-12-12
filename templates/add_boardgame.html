@@ -8,12 +8,9 @@
     <form id="search" method="POST">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
         <input type="hidden" name="selected boardgames" value="{{ boardgame_page_info[0] if boardgame_page_info else 0 }}">
-        {% if boardgame_page_info %}
-            <input type="hidden" name="selected boardgames" value="{{ boardgame_page_info[0] }}">
-        {% endif %}
-        <div style="display: flex;"> 
-            <p>Lisättävän lautapelin nimi:</p>
-            <input type="text" name="search_word" value="{{ search_word or '' }}" required>
+        <div style="display: flex; gap: 5px;">
+            <label for="search_word">Lisättävän lautapelin nimi:</label>
+            <input type="text" id="search_word" name="search_word" value="{{ search_word or '' }}" maxlength="100" required>
             <button name="target" value="search" type="submit">Hae</button>
         </div>
     </form>
@@ -41,7 +38,6 @@
         {% if boardgame_page_info %}
             <form id="pagination" method="POST">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-                <input type="hidden" name="selected boardgames" value="{{ boardgame_page_info[0] if boardgame_page_info else 0 }}">
                 <input type="hidden" name="search_word" value="{{ search_word }}">
                 {{ page_selector_input(boardgame_page_info[0], boardgame_page_info[1], boardgame_page_info[2], "boardgames") }}
             </form>
@@ -57,9 +53,9 @@
             <input type="hidden" name="selected boardgames" value="{{ boardgame_page_info[0] }}">
         {% endif %}
         {% if error_text %}
-            <p>{{ error_text }}</p>
+            <p class="error-text">{{ error_text }}</p>
         {% endif %}
-        <button name="target" value="create" type="submit">Eikö löydy, luo uusi</button>
+        <button name="target" value="create" type="submit">Eikö löydy? Luo uusi</button>
     </form>
 {% endif %}
 {% endblock %}

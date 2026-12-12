@@ -1,14 +1,10 @@
 {% extends "base.html" %}
 
-{% block title %}Lautapeli varaamo{% endblock %}
+{% block title %}{{ boardgame.name }} - Lautapeli varaamo{% endblock %}
 
 {% macro photo_selector(number_photos, photo_id) -%}
-    {% for i in range(boardgame.number_of_photos + 1) %}
-        {% if i == photo.id %}
-            <p class="dot">•</p>
-        {% else %}
-            <p class="dot inactive">•</p>
-        {% endif %}
+    {% for i in range(number_photos) %}
+        <p class="dot{% if i != photo_id %} inactive{% endif %}" aria-hidden="true">•</p>
     {% endfor %}
 {%- endmacro %}
 
@@ -18,18 +14,23 @@
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
     <input type="hidden" name="selected review" value="{{ review_page_info[0] if review_page_info else 0 }}">
     <input name="photo_id" value="{{ photo.id }}" type="hidden">
+    {# The first submit button is the one Enter presses, so it must match the
+       main action of the current view (not the edit or delete tools). #}
+    <button name="target" type="submit" class="visually-hidden" tabindex="-1" aria-hidden="true"
+        value="{% if delete %}confirm delete{% elif boardgame_categories %}confirm{% elif username %}review{% else %}cancel{% endif %}">Vahvista</button>
+
     {% if delete %}
         <div class="confirmation-overlay">
-            <div class="confirmation-box">
-                <h4>Haluatko varmasti poistaa lisäämäsi lautapelit?</h4>
-                {% if reserved_user_boardgames > 0 %}
-                    <p>Olet poistamassa {{n}} lisäämäsi peliä. Et voi poistaa enempää pelejäsi, kun ne ovat varattuja</p>
+            <div class="confirmation-box" role="alertdialog" aria-modal="true" aria-labelledby="delete-title">
+                <h4 id="delete-title">Haluatko varmasti poistaa lisäämäsi lautapelit?</h4>
+                {% if (reserved_user_boardgames or 0) > 0 %}
+                    <p>Olet poistamassa {{ n or 0 }} lisäämääsi peliä. Et voi poistaa pelejä, kun ne ovat varattuja.</p>
                 {% else %}
-                    <p>Olet poistamassa kaikki lisäämäsi pelit järjestelmästä</p>
+                    <p>Olet poistamassa kaikki lisäämäsi pelit järjestelmästä.</p>
                 {% endif %}
                 <div style="display: flex; gap: 5px;">
-                    <button name="target" value="confirm delete" type="submit">✓</button>
-                    <button name="target" value="cancel" type="submit">✖</button>
+                    <button name="target" value="confirm delete" type="submit" aria-label="Vahvista poisto">✓</button>
+                    <button name="target" value="cancel" type="submit" aria-label="Peruuta">✖</button>
                 </div>
             </div>
         </div>
@@ -37,7 +38,7 @@
     <div>
         <div class="boardgame-page">
             <div class="boardgame-page-image-column">
-                {% set photo_count = boardgame.number_of_photos if boardgame else 0 %}
+                {% set photo_count = boardgame.number_of_photos or 0 %}
                 {% set total_slots = photo_count + (1 if edit_photos else 0) %}
                 {% set is_add_slot = edit_photos and (photo.id == photo_count or photo.name == "oletus lautapelin kuva" or not photo.name) %}
 
@@ -52,11 +53,12 @@
                     <div class="boardgame-image">
                         <div class="photo-add-form">
                             <h4>Uuden kuvan lisääminen</h4>
-                            <input type="file" name="photo"
-                                accept=".png,.jpg,.jpeg,.tiff,.webp,image/png,image/jpeg,image/tiff,image/webp">
+                            <label for="photo" class="visually-hidden">Kuvatiedosto</label>
+                            <input type="file" id="photo" name="photo"
+                                accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp">
                             <button name="target" value="photo" type="submit">Lisää</button>
                             {% if error_text_photo %}
-                                <p>{{ error_text_photo }}</p>
+                                <p class="error-text">{{ error_text_photo }}</p>
                             {% endif %}
                         </div>
                     </div>
@@ -73,13 +75,13 @@
                         {% endif %}
 
                         {% if photo.id > 0 %}
-                            <button name="target" value="previous photo" type="submit">◀</button>
+                            <button name="target" value="previous photo" type="submit" aria-label="Edellinen kuva">◀</button>
                         {% endif %}
 
-                        {{ photo_selector(total_slots, photo_id) }}
+                        {{ photo_selector(total_slots, photo.id) }}
 
                         {% if photo.id < total_slots - 1 %}
-                            <button name="target" value="next photo" type="submit">▶</button>
+                            <button name="target" value="next photo" type="submit" aria-label="Seuraava kuva">▶</button>
                         {% endif %}
                     </div>
                 {% endif %}
@@ -88,69 +90,67 @@
                 <h1 class="boardgame-title">{{ boardgame.name }}</h1>
                 <input type="hidden" name="boardgame_name" value="{{ boardgame.name }}">
                 <input type="hidden" name="boardgame_id" value="{{ boardgame.id }}">
-                {% if boardgame.stars %}
+                {% if boardgame.stars or boardgame.half_star %}
                     {{ stars(boardgame.stars, boardgame.half_star, "boardgame-page-heading-stars") }}
                 {% endif %}
                 {% if boardgame_categories %}
                     <div class="boardgame-page-edit-row">
-                        <p class="property">Pelaaja määrä:</p>
-                        <input type="number" class="player-number-input" name="number_of_players" value={% if boardgame.number_of_players %} {{ boardgame.number_of_players }} {% else %} 4 required {% endif %}>
+                        <label class="property" for="number_of_players">Pelaajamäärä:</label>
+                        <input type="number" id="number_of_players" class="player-number-input" name="number_of_players" value="{{ boardgame.number_of_players or 4 }}" min="1" max="100" required>
                     </div>
                     <div class="boardgame-page-edit-row">
-                        <p class="property">Kesto:</p>
-                        <input type="number" class="boardgame-duration-input" name="duration" value={% if boardgame.duration %} {{ boardgame.duration }} {% else %} 30 required {% endif %}>
+                        <label class="property" for="duration">Kesto:</label>
+                        <input type="number" id="duration" class="boardgame-duration-input" name="duration" value="{{ boardgame.duration or 30 }}" min="1" max="1440" required>
                         <p class="property">min</p>
                     </div>
-                    <div class="boardgame-page-edit-row">
-                        <p class="property">Luokka:</p>
-                        <div class="selector-wrapper">
-                            <select name="category_id" id="category_id">
-                                {% if boardgame_categories %}
-                                    {% for boardgame_category in boardgame_categories %}
-                                        <option {% if boardgame.category_id == boardgame_category[0] %} selected {% endif %} value={{ boardgame_category[0] }}>{{ boardgame_category[1] }}</option>
-                                    {% endfor %}
-                                {% else %}
-                                    <option value=0>Valitse pelin luokka</option>
-                                {% endif %}
-                            </select>
-                        </div>
-                    </div>
+                    <fieldset class="category-fieldset">
+                        <legend class="property">Luokat:</legend>
+                        {% for boardgame_category in boardgame_categories %}
+                            <label class="category-option">
+                                <input type="checkbox" name="category_id" value="{{ boardgame_category[0] }}"{% if boardgame_category[0] in boardgame.category_ids or (not boardgame.category_ids and boardgame_category[0] == 0) %} checked{% endif %}>
+                                {{ boardgame_category[1] }}
+                            </label>
+                        {% endfor %}
+                    </fieldset>
                     <div class="boardgame-page-edit-row">
                         <p class="property">Lautapelien määrä:</p>
                         {{ plus_minus_number_input(n) }}
                     </div>
-                    <textarea name="description" class="description-input">{% if boardgame and boardgame.description %}{{ boardgame.description }}{% endif %}</textarea>
+                    <label for="description" class="visually-hidden">Kuvaus</label>
+                    <textarea id="description" name="description" class="description-input" maxlength="1000">{{ boardgame.description or '' }}</textarea>
                     {% if error_text_boardgame %}
-                        <p>{{ error_text_boardgame }}</p>
+                        <p class="error-text">{{ error_text_boardgame }}</p>
                     {% endif %}
 
                     <div class="boardgame-page-edit-row" style="margin-top: 6px;">
-                        <button name="target" value="confirm" type="submit">✓</button>
-                        <button name="target" value="cancel" type="submit">✖</button>
+                        <button name="target" value="confirm" type="submit" aria-label="Tallenna">✓</button>
+                        <button name="target" value="cancel" type="submit" aria-label="Peruuta">✖</button>
                     </div>
                 {% else %}
-                    <p class="property">Pelaaja määrä: {{ boardgame.number_of_players }}</p>
-                    <p class="property">Kesto: {{ boardgame.duration }} min</p>
-                    <p class="property">Luokka: {{ boardgame.category }}</p>
-                    <p class="description">{{ boardgame.description }}</p>
+                    <p class="property">Pelaajamäärä: {{ boardgame.number_of_players or '' }}</p>
+                    <p class="property">Kesto: {{ boardgame.duration or '' }} min</p>
+                    <p class="property">Luokat: {{ boardgame.category or '' }}</p>
+                    <p class="description">{{ boardgame.description or '' }}</p>
                 {% endif %}
             </div>
         </div>
-        {% if user_reserved_game %}
-            <div>
-                <p>Olet varannut lautapelin voit varata pelin jälleen palauttamisen jälkeen</p>
-                <button name="target" value="return" type="submit">Palauta</button>
-            </div>
-        {% else %}
-            {% if today and next_day and next_month %}
+        {% if username %}
+            {% if user_reserved_game %}
+                <div>
+                    <p>Olet varannut tämän lautapelin. Voit varata sen uudelleen palauttamisen jälkeen.</p>
+                    <button name="target" value="return" type="submit">Palauta</button>
+                </div>
+            {% elif today and next_day and next_month %}
                 <div class="reservation">
-                    <input type="date" name="booking-start" value="{{ request.form.get('booking-start') or today }}" min="{{ today }}" max="{{ next_month }}"/>
-                    <input type="date" name="booking-end" value="{{ request.form.get('booking-end') or next_day }}" min="{{ next_day }}" max="{{ next_month }}"/>
+                    <label for="booking-start">Alkaa</label>
+                    <input type="date" id="booking-start" name="booking-start" value="{{ request.form.get('booking-start') or today }}" min="{{ today }}" max="{{ next_month }}"/>
+                    <label for="booking-end">Päättyy</label>
+                    <input type="date" id="booking-end" name="booking-end" value="{{ request.form.get('booking-end') or next_day }}" min="{{ next_day }}" max="{{ next_month }}"/>
                     {% if cannot_reserve %}
-                        <p>Et voi varatta peliä kyseisinä ajan kohtana</p>
+                        <p>Et voi varata peliä kyseisenä ajankohtana.</p>
                     {% endif %}
                     {% if booking_error_text %}
-                        <p>{{ booking_error_text }}</p>
+                        <p class="error-text">{{ booking_error_text }}</p>
                     {% endif %}
                     <button name="target" value="reserve" type="submit">Varaa</button>
                 </div>
@@ -160,32 +160,34 @@
             {% if username and not boardgame_categories %}
                 <div class="review">
                     <div class="header">
-                        <p class="reviewer">Arvostele: </p>
-                        <div class="input-stars">
-                            {% for i in range(5) %}
-                                <input id="star-{{ i }}-left" type="radio" name="rating", value={{ i+0.5 }}{% if request.form.get('rating') == (i+0.5)|string %} checked{% endif %}>
-                                <input id="star-{{ i }}-right" type="radio" name="rating", value={{ i+1 }}{% if request.form.get('rating') == (i+1)|string %} checked{% endif %}>
-                                <label for="star-{{ i }}-left" class="left"></label>
-                                <label for="star-{{ i }}-right" class="right"></label>
+                        <p class="reviewer" id="rating-label">Arvostele: </p>
+                        <div class="input-stars" role="radiogroup" aria-labelledby="rating-label">
+                            {% for i in range(9, -1, -1) %}
+                                {% set value = (i + 1) / 2 %}
+                                <input id="star-{{ i }}" type="radio" name="rating" value="{{ value }}" {% if request.form.get('rating', '') | float == value %} checked {% endif %}>
+                                <label for="star-{{ i }}" class="{{ 'left' if i % 2 == 0 else 'right' }}"><span class="visually-hidden">{{ value }} tähteä</span></label>
                             {% endfor %}
                         </div>
                     </div>
-                    <input type="text" class="boardgame-review-input" name="text" placeholder="Arvostelu" value="{{ request.form.get('text', '') }}">
+                    <label for="review-text" class="visually-hidden">Arvostelun teksti</label>
+                    <textarea id="review-text" class="boardgame-review-input" name="text" placeholder="Arvostelu" maxlength="500">{{ request.form.get('text', '') }}</textarea>
                     {% if error_text_review %}
-                        <p>{{ error_text_review }}</p>
+                        <p class="error-text">{{ error_text_review }}</p>
                     {% endif %}
-                    <button name="target" value="review" type="submit">✓</button>
+                    <button name="target" value="review" type="submit" aria-label="Lähetä arvostelu">✓</button>
                 </div>
             {% endif %}
             {% if reviews %}
                 {% for review in reviews %}
                     <div class="review">
                         <div class="header">
-                            <img class="avatar" src="{{ url_for('user_photo', username=review.user.username) }}" alt="{{ review.user.username }} avatar">
+                            <img class="avatar" src="{{ url_for('user_photo', username=review.user.username) }}" alt="Käyttäjän {{ review.user.username }} avatar">
                             <p class="reviewer">{{ review.user.username }}</p>
                             {{ stars(review.stars, review.half_star, "boardgame-page-review-stars") }}
                         </div>
-                        <p class="text">{{ review.text }}</p>
+                        {% if review.text %}
+                            <p class="text">{{ review.text }}</p>
+                        {% endif %}
                     </div>
                 {% endfor %}
                 {% if review_page_info %}

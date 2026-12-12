@@ -8,39 +8,45 @@
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
         <input type="hidden" name="selected boardgames" value="{{ boardgame_page_info[0] if boardgame_page_info else 0 }}">
         <input type="hidden" name="better search bool" value="{{ better_search if better_search else False }}">
-        <input type="text" name="search_word" value="{{ request.form.get('search_word', '') }}">
-        <button name="target" value="better search activate" type="submit">▼</button>
-        {% if not better_search%}
-                <button name="target" value="search" type="submit">Hae</button>
+        {# First submit button is the one Enter presses: search, not the toggle. #}
+        <button name="target" value="{{ 'better search' if better_search else 'search' }}" type="submit" class="visually-hidden" tabindex="-1" aria-hidden="true">Hae</button>
+        <label for="search_word" class="visually-hidden">Hakusana</label>
+        <input type="text" id="search_word" name="search_word" value="{{ request.form.get('search_word', '') }}" maxlength="100">
+        <button name="target" value="better search activate" type="submit" aria-label="Tarkennettu haku">▼</button>
+        {% if not better_search %}
+            <button name="target" value="search" type="submit">Hae</button>
         {% else %}
             <div>
                 <h4>Tarkennettu haku</h4>
                 <div style="display: flex; gap: 3px;">
-                    <p>Pelin kesto:</p>
-                    <input type="number" name="duration longer" value="{{ request.form.get('duration longer', '') }}">
+                    <label for="duration_longer">Pelin kesto:</label>
+                    <input type="number" id="duration_longer" name="duration longer" min="0" value="{{ request.form.get('duration longer', '') }}">
                     <p>-</p>
-                    <input type="number" name="duration shorter" value="{{ request.form.get('duration shorter', '') }}">
+                    <label for="duration_shorter" class="visually-hidden">Pelin kesto enintään</label>
+                    <input type="number" id="duration_shorter" name="duration shorter" min="0" value="{{ request.form.get('duration shorter', '') }}">
                 </div>
                 <div style="display: flex; gap: 3px;">
-                    <p>Pelaaja määrä:</p>
-                    <input type="number" name="more players" value="{{ request.form.get('more players', '') }}">
+                    <label for="more_players">Pelaajamäärä:</label>
+                    <input type="number" id="more_players" name="more players" min="0" value="{{ request.form.get('more players', '') }}">
                     <p>-</p>
-                    <input type="number" name="less players" value="{{ request.form.get('less players', '') }}">
+                    <label for="less_players" class="visually-hidden">Pelaajia enintään</label>
+                    <input type="number" id="less_players" name="less players" min="0" value="{{ request.form.get('less players', '') }}">
                 </div>
                 <div style="display: flex; gap: 3px;">
+                    <label for="category_id" class="visually-hidden">Pelin luokka</label>
                     <div class="selector-wrapper">
                         <select name="category_id" id="category_id">
                             <option value="">Hae pelin luokan mukaan</option>
-                            {% if boardgame_categories%}
+                            {% if boardgame_categories %}
                                 {% for boardgame_category in boardgame_categories %}
-                                    <option value={{ boardgame_category[0] }} {% if request.form.get('category_id') == boardgame_category[0]|string %}selected{% endif %}>{{ boardgame_category[1] }}</option>
+                                    <option value="{{ boardgame_category[0] }}"{% if request.form.get('category_id') == boardgame_category[0]|string %} selected{% endif %}>{{ boardgame_category[1] }}</option>
                                 {% endfor %}
                             {% endif %}
                         </select>
                     </div>
                 </div>
                 {% if error_text %}
-                    <p>{{ error_text }}</p>
+                    <p class="error-text">{{ error_text }}</p>
                 {% endif %}
                 <button name="target" value="better search" type="submit">Hae</button>
             </div>
@@ -68,12 +74,12 @@
                         <img class="boardgame-thumb" src="{{ url_for('boardgame_photo', boardgame_id=boardgame.id, photo_id=0) }}" alt="Lautapelin {{ boardgame.name }} kuva">
                         <div class="boardgame-info">
                             <h3 class="boardgame-title">{{ boardgame.name }}</h3>
-                            {% if boardgame.stars %}
-                                {{ stars(boardgame.stars, boardgame.half_star, "boardgame-card-stars")}}
+                            {% if boardgame.stars or boardgame.half_star %}
+                                {{ stars(boardgame.stars, boardgame.half_star, "boardgame-card-stars") }}
                             {% endif %}
-                            <p class="property">Pelaaja määrä: {{ boardgame.number_of_players }}</p>
-                            <p class="property">Kesto: {{ boardgame.duration }} min</p>
-                            <p class="property">Luokka: {{ boardgame.category }}</p>
+                            <p class="property">Pelaajamäärä: {{ boardgame.number_of_players or '' }}</p>
+                            <p class="property">Kesto: {{ boardgame.duration or '' }} min</p>
+                            <p class="property">Luokat: {{ boardgame.category or '' }}</p>
                         </div>
                     </div>
                 </a>
@@ -81,6 +87,8 @@
             {% if boardgame_page_info %}
                 {{ page_selector_input(boardgame_page_info[0], boardgame_page_info[1], boardgame_page_info[2], "boardgames") }}
             {% endif %}
+        {% else %}
+            <p>Ei lautapelejä.</p>
         {% endif %}
     </div>
 </form>

@@ -1,22 +1,24 @@
 {% macro stars(n, half_star, class) -%}
-    <div class="{{ class }}">
-        {% for _ in range(n) %}
-            <p class="star">★</p>
+    {% set full = n or 0 %}
+    {% set half = 1 if half_star else 0 %}
+    <div class="{{ class }}" role="img" aria-label="{{ full + (0.5 if half else 0) }} / 5">
+        {% for _ in range(full) %}
+            <p class="star" aria-hidden="true">★</p>
         {% endfor %}
-        {% if half_star %}
-            <p class="star">⯪</p>
+        {% if half %}
+            <p class="star half-star" aria-hidden="true">☆</p>
         {% endif %}
-        {% for _ in range(5 - n - (1 if half_star else 0)) %}
-            <p class="star">☆</p>
+        {% for _ in range(5 - full - half) %}
+            <p class="star" aria-hidden="true">☆</p>
         {% endfor %}
     </div>
 {%- endmacro %}
 
 {% macro plus_minus_number_input(n) -%}
     <div class="plus-minus-input">
-        <button name="target" value="minus" class="button-none-style" type="submit">-</button>
-        <p>{{n}}</p>
-        <button name="target" value="plus" class="button-none-style" type="submit">+</button>
+        <button name="target" value="minus" class="button-none-style" type="submit" aria-label="Vähennä">-</button>
+        <p>{{ n }}</p>
+        <button name="target" value="plus" class="button-none-style" type="submit" aria-label="Lisää">+</button>
     </div>
 {%- endmacro %}
 
@@ -24,18 +26,14 @@
     {% if page_count != 1 %}
         <div class="page-selector">
             {% if selected > 0 %}
-                <button name="target" value="previous page {{ name }}" class="button-none-style" type="submit">◀</button>
+                <button name="target" value="previous page {{ name }}" class="button-none-style" type="submit" aria-label="Edellinen sivu">◀</button>
             {% endif %}
-            {% for i in range(page_count if page_count < 5 else 5) %}
-                {% if selected == minimum_value + i %}
-                    <button name="target" value="{{ name }} {{ minimum_value + i + 1 }}" class="number selected">{{ minimum_value + i + 1 }}</button>
-                {% else %}
-                    <button name="target" value="{{ name }} {{ minimum_value + i + 1 }}" class="number">{{ minimum_value + i + 1 }}</button>
-                {% endif %}
+            {% for i in range(minimum_value, [minimum_value + 5, page_count] | min) %}
+                <button name="target" value="{{ name }} {{ i + 1 }}" class="number{% if selected == i %} selected{% endif %}" type="submit"{% if selected == i %} aria-current="page"{% endif %}>{{ i + 1 }}</button>
             {% endfor %}
             <input type="hidden" name="selected {{ name }}" value="{{ selected }}">
             {% if selected < page_count - 1 %}
-                <button name="target" value="next page {{ name }}" class="button-none-style" type="submit">▶</button>
+                <button name="target" value="next page {{ name }}" class="button-none-style" type="submit" aria-label="Seuraava sivu">▶</button>
             {% endif %}
         </div>
     {% endif %}
@@ -56,12 +54,17 @@
 <header class="nav-header">
     <div class="nav-inner">
         <a href="{{ url_for('index') }}" class="brand">Lautapeli varaamo</a>
-        <nav id="nav" class="nav" aria-label="Main navigation">
+        <nav id="nav" class="nav" aria-label="Päävalikko">
             <ul class="nav-list">
                 {% if username %}
                     <li><a href="{{ url_for('user_page') }}" class="nav-link">{{ username }}</a></li>
-                    <li><a href="{{ url_for('add_boardgame') }}" class="nav-link">lisää peli</a></li>
-                    <li><a href="{{ url_for('logout') }}" class="nav-link">Ulos kirjautuminen</a></li>
+                    <li><a href="{{ url_for('add_boardgame') }}" class="nav-link">Lisää peli</a></li>
+                    <li>
+                        <form method="POST" action="{{ url_for('logout') }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                            <button type="submit" class="nav-link">Ulos kirjautuminen</button>
+                        </form>
+                    </li>
                 {% else %}
                     <li><a href="{{ url_for('login') }}" class="nav-link">Kirjaudu sisään</a></li>
                 {% endif %}
@@ -70,7 +73,9 @@
     </div>
 </header>
 
-{% block content %}{% endblock %}
+<main>
+    {% block content %}{% endblock %}
+</main>
 
 </body>
 </html>
