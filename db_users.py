@@ -3,10 +3,11 @@ import sqlite3
 from datatypes import DatabaseError, Photo, User
 from db import SqlConnection
 
+
 def get_user_by_id(user_id: int) -> User | None:
     conn = SqlConnection(os.getenv("DATABASE_NAME"))
     user = conn.read(
-        "SELECT username, password FROM users WHERE id = ?;",
+        "SELECT username, password FROM users WHERE id = ? ",
         (user_id,)
     )
 
@@ -14,10 +15,11 @@ def get_user_by_id(user_id: int) -> User | None:
         return User(user_id, user[0][0], user[0][1])
     return None
 
+
 def get_user_by_username(username: str) -> User | None:
     conn = SqlConnection(os.getenv("DATABASE_NAME"))
     user = conn.read(
-        "SELECT id, password FROM users WHERE username = ?;",
+        "SELECT id, password FROM users WHERE username = ? ",
         (username,)
     )
 
@@ -25,19 +27,21 @@ def get_user_by_username(username: str) -> User | None:
         return User(user[0][0], username, user[0][1])
     return None
 
+
 def insert_user(username: str, password: str) -> None:
     conn = SqlConnection(os.getenv("DATABASE_NAME"))
     if len(username) > 100:
         raise ValueError("username is longer than 100 character")
     try:
         conn.write(
-            "INSERT INTO users (username, password) VALUES (?,?);",
+            "INSERT INTO users (username, password) VALUES (?,?) ",
             (username, password)
         )
-    except sqlite3.Error as e:
+    except sqlite3.IntegrityError as e:
         raise DatabaseError from e
 
-def get_avatar_by_username(username: str) -> Photo:
+
+def get_default_avatar(username: str) -> Photo:
     b = bytes.fromhex("""
         89 50 4e 47 0d 0a 1a 0a 00 00 00 0d 49 48 44 52 00 00 01 f4 00 00 01 f4
         08 06 00 00 00 cb d6 df 8a 00 00 00 01 73 52 47 42 01 d9 c9 2c 7f 00 00
@@ -149,3 +153,61 @@ def get_avatar_by_username(username: str) -> Photo:
         74 00 40 d0 01 80 72 1f 73 39 6d e7 9e ac c7 c8 00 00 00 00 49 45 4e 44
         ae 42 60 82""")
     return Photo(f"{username} avatar", None, "image/png", b)
+
+
+def get_avatar_by_username(username: str) -> Photo:
+    conn = SqlConnection(os.getenv("DATABASE_NAME"))
+    result = conn.read("""
+        SELECT a.name, a.file_format, a.photo
+        FROM avatars a
+        JOIN users u ON u.id = a.user_id
+        WHERE u.username = ?
+    """, (username,))
+    if result:
+        return Photo(result[0][0], None, result[0][1], result[0][2])
+    return get_default_avatar(username)
+
+
+def has_avatar(user_id: int) -> bool:
+    conn = SqlConnection(os.getenv("DATABASE_NAME"))
+    result = conn.read(
+        "SELECT 1 FROM avatars WHERE user_id = ? ", (user_id,)
+    )
+    return bool(result)
+
+
+def set_avatar(user_id: int, name: str, photo: bytes,
+               file_format: str) -> None:
+    conn = SqlConnection(os.getenv("DATABASE_NAME"))
+    conn.write("""
+        INSERT INTO avatars (user_id, name, file_format, photo)
+        VALUES (?, ?, ?, ?)
+        ON CONFLICT(user_id) DO UPDATE SET
+            name = excluded.name,
+            file_format = excluded.file_format,
+            photo = excluded.photo
+    """, (user_id, name, file_format, photo))
+
+
+def delete_avatar(user_id: int) -> None:
+    conn = SqlConnection(os.getenv("DATABASE_NAME"))
+    conn.write("DELETE FROM avatars WHERE user_id = ? ", (user_id,))
+
+
+def update_user(user_id: int, username: str, password: str | None) -> None:
+    if len(username) > 100:
+        raise ValueError("username is longer than 100 character")
+    conn = SqlConnection(os.getenv("DATABASE_NAME"))
+    try:
+        if password is None:
+            conn.write(
+                "UPDATE users SET username = ? WHERE id = ? ",
+                (username, user_id)
+            )
+        else:
+            conn.write(
+                "UPDATE users SET username = ?, password = ? WHERE id = ? ",
+                (username, password, user_id)
+            )
+    except sqlite3.IntegrityError as e:
+        raise DatabaseError from e
