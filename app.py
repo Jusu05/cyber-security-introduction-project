@@ -53,6 +53,9 @@ def inject_flags() -> dict:
     return flags
 
 
+def user_session() -> dict:
+    return session.setdefault(str(current_user.id), {})
+
 def page_from_target(target: str, fallback: int) -> int:
     try:
         return max(0, int(target.split(" ", 1)[1]) - 1)
