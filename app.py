@@ -298,7 +298,8 @@ def user_photo(username: str) -> Response:
     avatar = db_users.get_avatar_by_username(username)
     return Response(avatar.bytes, mimetype=avatar.file_type)
 
-@app.route("/logout")
+
+@app.route("/logout", methods=["POST"])
 @login_required
 def logout() -> Response:
     session.pop(str(current_user.id), None)
