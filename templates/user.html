@@ -3,15 +3,74 @@
 {% block title %}Lautapeli varaamo{% endblock %}
 
 {% block content %}
-<form method="POST">
+<form method="POST" enctype="multipart/form-data">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
     <input type="hidden" name="selected boardgames" value="{{ boardgames_page[0] if boardgames_page else 0 }}">
     <input type="hidden" name="selected reservation" value="{{ reservation_page_info[0] if reservation_page_info else 0 }}">
+    {% if edit %}
+        {# The first submit button is the one Enter presses: save, not the tools. #}
+        <button name="target" value="confirm" type="submit" class="visually-hidden" tabindex="-1" aria-hidden="true">Vahvista</button>
+    {% endif %}
 
     <div class="user-page">
-        <div class="user">
-            <h1>{{ user.username }}</h1>
-            <img class="avatar" src="{{ url_for('user_photo', username=user.username) }}" alt="{{ user.username }} avatar">
+        <div class="boardgame-page">
+            <div class="boardgame-page-image-column">
+                {% if not edit %}
+                    <div class="boardgame-tools">
+                        <button name="target" value="edit" type="submit" aria-label="Muokkaa">✎</button>
+                    </div>
+                    <img class="avatar" src="{{ url_for('user_photo', username=user.username) }}" alt="Käyttäjän {{ user.username }} avatar">
+                {% elif has_avatar %}
+                    <img class="boardgame-image"
+                        src="{{ url_for('user_photo', username=user.username) }}"
+                        alt="Käyttäjän {{ user.username }} avatar">
+                    <div class="boardgame-image-selector">
+                        <button name="target" value="delete photo" type="submit" aria-label="Poista kuva">🗑</button>
+                    </div>
+                {% else %}
+                    <div class="boardgame-image">
+                        <div class="photo-add-form">
+                            <h4>Uuden kuvan lisääminen</h4>
+                            <label for="photo" class="visually-hidden">Kuvatiedosto</label>
+                            <input type="file" id="photo" name="photo"
+                                accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp">
+                            <button name="target" value="photo" type="submit">Lisää</button>
+                            {% if error_text_photo %}
+                                <p class="error-text">{{ error_text_photo }}</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+            <div class="boardgame-info">
+                <h1 class="boardgame-title">{{ user.username }}</h1>
+                {% if edit %}
+                    <div class="boardgame-page-edit-row">
+                        <label class="property" for="username">Nimi:</label>
+                        <input type="text" id="username" name="username" value="{{ request.form.get('username', user.username) }}" maxlength="100" autocomplete="username" required>
+                    </div>
+                    <p class="property">Salasana vaihdetaan vain, jos kirjoitat uuden salasanan.</p>
+                    <div class="boardgame-page-edit-row">
+                        <label class="property" for="current_password">Nykyinen salasana:</label>
+                        <input type="password" id="current_password" name="current_password" autocomplete="current-password">
+                    </div>
+                    <div class="boardgame-page-edit-row">
+                        <label class="property" for="new_password_1">Uusi salasana:</label>
+                        <input type="password" id="new_password_1" name="new_password_1" autocomplete="new-password">
+                    </div>
+                    <div class="boardgame-page-edit-row">
+                        <label class="property" for="new_password_2">Uusi salasana uudestaan:</label>
+                        <input type="password" id="new_password_2" name="new_password_2" autocomplete="new-password">
+                    </div>
+                    {% if error_text_user %}
+                        <p class="error-text">{{ error_text_user }}</p>
+                    {% endif %}
+                    <div class="boardgame-page-edit-row" style="margin-top: 6px;">
+                        <button name="target" value="confirm" type="submit" aria-label="Tallenna">✓</button>
+                        <button name="target" value="cancel" type="submit" aria-label="Peruuta">✖</button>
+                    </div>
+                {% endif %}
+            </div>
         </div>
         <div class="info">
             <h4>Lisäämäsi pelit:</h4>
@@ -40,9 +99,9 @@
                 <p>Et ole arvioinut lautapelejä</p>
             {% endif %}
         </div>
-        {% if reservations %}
-            <div class="info">
-                <h4>Varaamasi lautapelit</h4>
+        <div class="info">
+            <h4>Varaamasi lautapelit</h4>
+            {% if reservations %}
                 {% for name in reservations %}
                     <div style="display: flex;">
                         <p>{{ name }}</p>
@@ -52,10 +111,10 @@
                 {% if reservation_page_info %}
                     {{ page_selector_input(reservation_page_info[0], reservation_page_info[1], reservation_page_info[2], "reservation") }}
                 {% endif %}
-            </div>
-        {% else %}
-            <p>Et ole varannut lautapelejä</p>
-        {% endif %}
+            {% else %}
+                <p>Et ole varannut lautapelejä</p>
+            {% endif %}
+        </div>
     </div>
 </form>
 {% endblock %}
