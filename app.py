@@ -312,8 +312,8 @@ def create_user() -> Response | str:
             redirect_url=url_for("index")
         )
 
-
     return render_template("login.html", login_screen=False)
+
 
 @app.route("/user/<username>/avatar", methods=["GET"])
 def user_photo(username: str) -> Response:
@@ -564,14 +564,65 @@ def render_view(
         "boardgame.html",
         boardgame=boardgame,
         reviews=reviews,
-        users_has_boardgames=users_has_boardgames,
         photo=photo,
-        today=today,
-        next_day=next_day,
-        next_month=next_month,
-        user_reserved_game=user_reserved_game,
         review_page_info=review_page_info,
+        **context
     )
+
+
+def render_edit_boardgame(
+    boardgame: Boardgame,
+    photo: Photo,
+    total_copies: int,
+    reviews: list[Review] | None = None,
+    review_page_info: tuple | None = None,
+    **extra
+) -> str:
+    return render_template(
+        "boardgame.html",
+        boardgame=boardgame,
+        reviews=reviews,
+        boardgame_categories=db_boardgames.get_boardgame_categories(),
+        n=total_copies,
+        photo=photo,
+        edit_photos=user_owns(boardgame.id),
+        review_page_info=review_page_info,
+        **extra
+    )
+
+
+def edit_total(boardgame_id: int) -> tuple[int, int]:
+    free, reserved = db_users_boardgames.get_users_game_count_by_boardgame_id(
+        boardgame_id, current_user.id
+    )
+
+    game_session = user_session().get(str(boardgame_id), {})
+
+
+    return game_session.get("users_games", free + reserved), reserved
+
+
+def step_photo(
+    boardgame: Boardgame, photo_id: int, step: int, edit_mode: bool
+) -> Photo:
+    
+    count = boardgame.number_of_photos or 0
+    last = count if edit_mode else count - 1
+    new_id = max(0, min(photo_id + step, last))
+    if new_id >= count:
+        return Photo(None, count, None, None)
+    return db_photos.get_photo_by_boardgame_id_and_photo_id(
+        boardgame.id, new_id
+    )
+
+
+def read_boardgame_form(boardgame: Boardgame) -> tuple[Boardgame, str | None]:
+    form = request.form.copy()
+    form["boardgame_name"] = boardgame.name
+    return Boardgame.from_form(
+        form, db_boardgames.get_max_boardgame_category_id()
+    )
+
 
 @login_required
 def boardgame_page_edit(
@@ -579,20 +630,18 @@ def boardgame_page_edit(
     reviews: list[Review],
     photo: Photo,
     review_page_info: tuple
-) -> str:
-    boardgame_categories = db_boardgames.get_boardgame_categories()
-    value = db_users_boardgames.get_users_game_count_by_boardgame_id(boardgame.id, current_user.id)
-    user_boardgames, reserved_user_boardgames = value
-    session[str(current_user.id)]["boardgame_id"] = boardgame.id
-    return render_template(
-        "boardgame.html",
-        boardgame=boardgame,
-        reviews=reviews,
-        boardgame_categories=boardgame_categories,
-        n=user_boardgames+reserved_user_boardgames,
-        photo=photo,
-        edit_photos=True,
-        review_page_info=review_page_info
+) -> Response | str:
+    if not user_owns(boardgame.id):
+        return redirect(url_for("boardgame_page", boardgame_id=boardgame.id))
+
+
+    user_session().pop(str(boardgame.id), None)
+
+
+
+    return render_edit_boardgame(
+        boardgame, photo, edit_total(boardgame.id)[0],
+        reviews, review_page_info
     )
 
 @login_required
