@@ -4,7 +4,8 @@ import hashlib
 import os
 import time
 from functools import wraps
-from flask import Flask, abort, redirect, url_for, g, current_app, session, request
+from flask import Flask, abort, redirect, url_for, g, current_app, session, \
+     request
 
 
 class UserMixin:

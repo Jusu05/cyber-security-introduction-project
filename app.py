@@ -2,7 +2,8 @@ import re
 import os
 from datetime import date, datetime, timedelta
 
-from flask import Flask, Response, render_template, redirect, request, session, url_for
+from flask import Flask, Response, render_template, redirect, request, \
+    session, url_for
 from werkzeug.security import generate_password_hash, check_password_hash
 
 import db_boardgames
@@ -11,7 +12,8 @@ import db_reservations
 import db_reviews
 import db_users
 import db_users_boardgames
-from security import CSRFProtect, LoginManager, login_user, login_required, logout_user, current_user
+from security import CSRFProtect, LoginManager, login_user, login_required, \
+     logout_user, current_user
 from env_parser import load_dotenv
 from datatypes import Boardgame, DatabaseError, Photo, Review, User
 
@@ -398,10 +400,11 @@ def user_page() -> Response | str:
         db_reservations.get_number_of_user_reservations(current_user.id),
         page_size
     )
-    reservations = db_reservations.get_boardgame_names_with_user_has_active_reservation(
+    reservations =  \
+        db_reservations.get_boardgame_names_with_user_has_active_reservation(
         current_user.id,
         reservation_page_info[0]
-    )
+        )
     boardgames_page = make_page_info_tuple(
         boardgame_page_num,
         db_boardgames.get_number_of_user_boardgames(current_user.id),
@@ -794,7 +797,8 @@ def boardgame_page_reserve(
         if start.date() < today:
             booking_error_text = "Alkamispäivä ei voi olla menneisyydessä"
         elif end <= start:
-            booking_error_text = "Päättymispäivän pitää olla alkamispäivän jälkeen"
+            booking_error_text \
+                = "Päättymispäivän pitää olla alkamispäivän jälkeen"
         elif end.date() > today + timedelta(days=30):
             booking_error_text = "Varaus voi päättyä enintään 30 päivän päähän"
         elif db_reservations.has_user_reserved_boardgame(
