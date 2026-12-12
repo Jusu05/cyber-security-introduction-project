@@ -2,6 +2,7 @@ import os
 import re
 from pathlib import Path
 
+
 def find_dotenv_path() -> Path:
     cwd = Path().cwd()
     for item in cwd.iterdir():
@@ -9,6 +10,7 @@ def find_dotenv_path() -> Path:
             return item
 
     raise FileNotFoundError(".env tiedostoa ei löytynyt")
+
 
 def load_dotenv() -> None:
     env_file = find_dotenv_path()
@@ -41,6 +43,7 @@ def load_dotenv() -> None:
 
         os.environ[key] = value.split("#")[0].strip()
 
+
 def parse_singleline_quotes(quote_char: str, line: str) -> str | None:
     value = ""
     skip_next = False
@@ -56,6 +59,7 @@ def parse_singleline_quotes(quote_char: str, line: str) -> str | None:
             return value
         value += char
     return None
+
 
 def parse_multiline_quotes(
     value: str, i: int, lines: list[str], seen: set[int]

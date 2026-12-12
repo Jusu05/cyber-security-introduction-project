@@ -4,8 +4,7 @@ import hashlib
 import os
 import time
 from functools import wraps
-from flask import Flask, abort, redirect, url_for, g, current_app, session, \
-    request
+from flask import Flask, abort, redirect, url_for, g, current_app, session, request
 
 
 class UserMixin:
@@ -84,7 +83,6 @@ class LoginManager:
         g._current_user = AnonymousUser()
 
     def _get_current_user(self):
-        """Returns the user bound to the current request context."""
         return getattr(g, "_current_user", AnonymousUser())
 
     def _unauthorized(self):
@@ -104,6 +102,7 @@ def _get_login_manager() -> LoginManager:
             login_manager.init_app(app) before using auth helpers.
         """)
 
+
 def login_user(user, remember: bool = False) -> bool:
     if not user.is_active:
         return False
@@ -115,11 +114,13 @@ def login_user(user, remember: bool = False) -> bool:
     g._current_user = user
     return True
 
+
 def logout_user() -> None:
     login_manager = _get_login_manager()
     session.pop(login_manager.session_id)
     session.modified = True
     g._current_user = AnonymousUser()
+
 
 def login_required(view):
     @wraps(view)
