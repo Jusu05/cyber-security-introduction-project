@@ -58,6 +58,11 @@ def user_session() -> dict:
     return session.setdefault(str(current_user.id), {})
 
 
+def user_owns_boardgame(boardgame_id: int) -> bool:
+    return db_users_boardgames.user_has_boardgame(
+        current_user.id, boardgame_id)
+
+
 def page_from_target(target: str, fallback: int) -> int:
     try:
         return max(0, int(target.split(" ", 1)[1]) - 1)
@@ -558,7 +563,7 @@ def render_view(
     if current_user.is_authenticated:
         today, next_day, next_month = get_dates()
         context.update(
-            users_has_boardgames=user_owns(boardgame.id),
+            users_has_boardgames=user_owns_boardgame(boardgame.id),
             user_reserved_game=db_reservations.has_user_reserved_boardgame(
                 current_user.id, boardgame.id
             ),
@@ -592,7 +597,7 @@ def render_edit_boardgame(
         boardgame_categories=db_boardgames.get_boardgame_categories(),
         n=total_copies,
         photo=photo,
-        edit_photos=user_owns(boardgame.id),
+        edit_photos=user_owns_boardgame(boardgame.id),
         review_page_info=review_page_info,
         **extra
     )
@@ -636,7 +641,7 @@ def boardgame_page_edit(
     photo: Photo,
     review_page_info: tuple
 ) -> Response | str:
-    if not user_owns(boardgame.id):
+    if not user_owns_boardgame(boardgame.id):
         return redirect(url_for("boardgame_page", boardgame_id=boardgame.id))
 
     user_session().pop(str(boardgame.id), None)
@@ -654,7 +659,7 @@ def boardgame_page_delete(
     photo: Photo,
     review_page_info: tuple
 ) -> Response | str:
-    if not user_owns(boardgame.id):
+    if not user_owns_boardgame(boardgame.id):
         return redirect(url_for("boardgame_page", boardgame_id=boardgame.id))
     free, reserved = db_users_boardgames.get_users_game_count_by_boardgame_id(
         boardgame.id, current_user.id
@@ -674,7 +679,7 @@ def boardgame_page_delete(
 @login_required
 def boardgame_page_delete_confirm(boardgame_id: int) -> Response:
     boardgame = db_boardgames.get_boardgame_by_id(boardgame_id)
-    if not user_owns(boardgame_id):
+    if not user_owns_boardgame(boardgame_id):
         return redirect(url_for("boardgame_page", boardgame_id=boardgame_id))
 
     _, reserved = db_users_boardgames.get_users_game_count_by_boardgame_id(
@@ -697,7 +702,7 @@ def boardgame_page_update(
     review_page_info: tuple
 ) -> Response | str:
     boardgame = db_boardgames.get_boardgame_by_id(boardgame_id)
-    if not user_owns(boardgame_id):
+    if not user_owns_boardgame(boardgame_id):
         return redirect(url_for("boardgame_page", boardgame_id=boardgame_id))
 
     edited, error_text = read_boardgame_form(boardgame)
@@ -746,7 +751,7 @@ def boardgame_page_change_copies(
     photo: Photo,
     review_page_info: tuple
 ) -> Response | str:
-    if not user_owns(boardgame.id):
+    if not user_owns_boardgame(boardgame.id):
         return redirect(url_for("boardgame_page", boardgame_id=boardgame.id))
     boardgame.update(request.form)
     total = change_total_copies(boardgame.id, 1 if target == "plus" else -1)
@@ -830,7 +835,7 @@ def boardgame_page_add_photo(
     reviews: list[Review],
     review_page_info: tuple
 ) -> Response | str:
-    if not user_owns(boardgame.id):
+    if not user_owns_boardgame(boardgame.id):
         return redirect(url_for("boardgame_page", boardgame_id=boardgame.id))
     return add_photo(boardgame, reviews, review_page_info)
 
@@ -841,7 +846,7 @@ def boardgame_page_delete_photo(
     reviews: list[Review],
     review_page_info: tuple
 ) -> Response | str:
-    if not user_owns(boardgame.id):
+    if not user_owns_boardgame(boardgame.id):
         return redirect(url_for("boardgame_page", boardgame_id=boardgame.id))
     return delete_photo(boardgame, reviews, review_page_info)
 
@@ -1039,7 +1044,7 @@ def add_boardgame_confirm() -> Response | str:
     if not boardgame:
         return redirect(url_for("add_boardgame"))
 
-    owns = user_owns(boardgame.id)
+    owns = user_owns_boardgame(boardgame.id)
     edited, error_text = read_boardgame_form(boardgame)
     total, reserved = edit_total(boardgame.id)
 
@@ -1107,7 +1112,7 @@ def add_boardgame_photo() -> Response | str:
     if not boardgame:
         return redirect(url_for("add_boardgame"))
 
-    if not user_owns(boardgame.id):
+    if not user_owns_boardgame(boardgame.id):
         return render_edit_boardgame(
             boardgame, Photo(None, 0, None, None), edit_total(boardgame.id)[0]
         )
@@ -1119,7 +1124,7 @@ def add_boardgame_photo() -> Response | str:
 def add_boardgame_delete_photo() -> Response | str:
     boardgame = get_form_boardgame()
 
-    if not boardgame or not user_owns(boardgame.id):
+    if not boardgame or not user_owns_boardgame(boardgame.id):
         return redirect(url_for("add_boardgame"))
 
     return delete_photo(boardgame)
