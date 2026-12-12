@@ -68,8 +68,8 @@ def read_photo_upload() -> tuple[str | None, bytes, str, str]:
     if upload is None or not upload.filename:
         return "Kuvaa ei ole valittu", b"", "", ""
 
-    data = upload.stream.read(MAX_PHOTO_BYTES + 1)
-    if len(data) > MAX_PHOTO_BYTES:
+    data = upload.stream.read(100_000 + 1)
+    if len(data) > 100_000:
         return "Lisättävä kuva on liian suuri", b"", "", ""
 
     if data.startswith(b"\x89PNG\r\n\x1a\n"):
