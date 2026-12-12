@@ -1,6 +1,6 @@
 from dataclasses import dataclass
-from security import UserMixin, current_user
-import db_boardgames
+from security import UserMixin
+
 
 @dataclass
 class User(UserMixin):
@@ -23,6 +23,21 @@ class Photo:
         self.bytes = bytes
 
 
+def _parse_int(value) -> int | None:
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _parse_category_ids(form) -> list[int]:
+    raw_ids = form.getlist("category_id") if hasattr(
+        form, "getlist") else [form.get("category_id")]
+    parsed = (_parse_int(raw_id) for raw_id in raw_ids)
+    return sorted({category_id for category_id in parsed
+                   if category_id is not None})
+
+
 class Boardgame:
     def __init__(
         self,
@@ -30,11 +45,11 @@ class Boardgame:
         number_of_players: int,
         duration: int,
         id: int | None = None,
-        description: int | None = None,
+        description: str | None = None,
         free_games: int | None = None,
         reserved_games: int | None = None,
         category: str | None = None,
-        category_id: int | None = None,
+        category_ids: list[int] | None = None,
         stars: int | None = None,
         half_star: bool | None = None,
         number_of_photos: int | None = None
@@ -47,112 +62,126 @@ class Boardgame:
         self.free = free_games
         self.reserved = reserved_games
         self.category = category
-        self.category_id = category_id
+        self.category_ids = category_ids or []
         self.stars = stars
         self.half_star = half_star
         self.number_of_photos = number_of_photos
 
     def update(self, form: dict) -> None:
-        self.number_of_players = form["number_of_players"]
-        self.duration = form["duration"]
-        self.description = form["description"].strip()
-        self.category_id = int(form["category_id"])
+        players = form.get("number_of_players", type=int)
+        duration = form.get("duration", type=int)
 
-    def from_form(form: dict) -> tuple['Boardgame', str | None]:
-        error_text = "Virhe lautapelin lisäämisessä:"
+        if players:
+            self.number_of_players = players
+
+        if duration:
+            self.duration = duration
+
+        if "number_of_players" in form:
+            self.category_ids = _parse_category_ids(form)
+
+        self.description = form.get(
+            "description",
+            self.description or "")[
+            :1000]
+
+    @staticmethod
+    def from_form(
+        form: dict,
+        max_category_id: int
+    ) -> tuple["Boardgame", str | None]:
+        errors = []
 
         name = form.get("boardgame_name", "").strip()
         description = form.get("description", "").strip()
+        players = form.get("number_of_players", type=int)
+        duration = form.get("duration", type=int)
+        category_ids = _parse_category_ids(form)
 
         if not name:
-            error_text += "\n lautapelin nimi on tyhjä"
-        elif len(name) > 101:
-            error_text += "\n lautapelin nimi liian pitkä"
+            errors.append("lautapelin nimi on tyhjä")
 
-        if form["number_of_players"] \
-            and int(form["number_of_players"]) > 101 \
-            and int(form["number_of_players"]) < 0:
-            error_text += "\n pelaajia on likaa tai liian vähän"
+        if name and len(name) > 100:
+            errors.append("lautapelin nimi pitää olla alle 100 merkkiä")
 
-        if form["duration"] \
-            and int(form["duration"]) > 60 * 24 \
-            and int(form["duration"]) < 0:
-            error_text += "\n pelin kesto on liian lyhyt tai liian pitkä"
+        if players is None or not 1 <= players <= 100:
+            errors.append("pelaajamäärän pitää olla luku väliltä 1-100")
+
+        if duration is None or not 1 <= duration <= 60 * 24:
+            errors.append("pelin keston pitää olla 1-1440 minuuttia")
 
         if len(description) > 1000:
-            error_text += "\n pelin kuvaus on liian pitkä"
+            errors.append("pelin kuvaus on pitää olla alle 1000 merkkiä")
 
-        max_category_id = db_boardgames.get_max_boardgame_category_id()
-        if form["category_id"] \
-            and int(form["category_id"]) < 0 \
-            and int(form["category_id"]) > max_category_id:
-            error_text += "\n väärä pelin luokka"
+        if not category_ids:
+            errors.append("valitse vähintään yksi luokka")
 
-        if error_text == "Virhe lautapelin lisäämisessä:":
-            error_text = None
+        if category_ids and not all(
+                0 <= i <= max_category_id for i in category_ids):
+            errors.append("Virheelinen pelin luokka")
+
+        error_text = None
+        if errors:
+            error_text = "Virhe lautapelin lisäämisessä:" + "\n".join(errors)
 
         return Boardgame(
             name,
-            int(form["number_of_players"]),
-            float(form["duration"]),
+            players or 0,
+            duration or 0,
             description=description,
-            category_id=int(form["category_id"]),
+            category_ids=category_ids,
         ), error_text
 
 
 class Review:
-    def __init__(self, user: User, text: str | None, rating: float,
-            stars: int | None = None, half_star: bool | None = None
-        ):
+    def __init__(
+        self,
+        user: User,
+        text: str | None,
+        rating: float,
+        stars: int | None = None,
+        half_star: bool | None = None
+    ):
         self.user = user
         self.text = text
         self.rating = rating
         self.stars = stars
         self.half_star = half_star
 
-    def from_form(form: dict, user: User) -> 'Review':
-        error_text = "Virhe arvostelua lisätessä:"
+    @staticmethod
+    def from_form(form: dict, user: User) -> tuple["Review", str | None]:
+        errors = []
         text = form.get("text", "").strip()
+
         if len(text) > 500:
-            error_text += "\narvostelun teksti on liian pitkä"
+            errors.append("arvostelun teksti on liian pitkä")
+
+        rating = 0.0
+
         try:
             rating = float(form["rating"])
-        except Exception:
-            error_text += "\narvosteluun ei ole lisätty tähtiä"
+        except (KeyError, ValueError):
+            errors.append("arvosteluun ei ole lisätty tähtiä")
 
-        if not (0 < rating < 5):
-            error_text += "\ntähti arvostelu on liian iso"
+        if not 0.5 <= rating <= 5 or rating * 2 != int(rating * 2):
+            errors.append("tähti arvostelu on virheellinen")
 
-        if error_text == "Virhe arvostelua lisätessä:":
-            error_text = None
+        error_text = None
+        if errors:
+            error_text = "Virhe arvostelua lisätessä:" + "\n".join(errors)
 
-        return Review(
-            user,
-            text,
-            5-rating
-        ), error_text
+        return Review(user, text, rating), error_text
 
     def __add__(self, other) -> float:
         if isinstance(other, Review):
             return self.rating + other.rating
-        elif isinstance(other, int):
+        if isinstance(other, (int, float)):
             return self.rating + other
-        elif isinstance(other, float):
-            return self.rating + other
-        else:
-            raise ValueError(f"Can't add Review and {type(other)}")
 
-    def __radd__(self, other) -> float:
-        if isinstance(other, Review):
-            return other.rating + self.rating
-        elif isinstance(other, int):
-            return other + self.rating
-        elif isinstance(other, float):
-            return other + self.rating
-        else:
-            raise ValueError(f"Can't add Review and {type(other)}")
+        raise ValueError(f"Can't add Review and {type(other)}")
+
+    __radd__ = __add__
 
 
 class DatabaseError(Exception):
-    def __init__(self, *args) -> None:
-        super().__init__(*args)
+    pass
