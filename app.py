@@ -92,7 +92,7 @@ def index() -> str:
     total = db_boardgames.get_number_of_boardgames()
 
     if request.method == "POST":
-        target = request.form.get("target")
+        target = request.form.get("target") 
         match target:
             case "next page boardgames":
                 page += 1
@@ -109,8 +109,8 @@ def index() -> str:
 
         match target:
             case "search":
-                search_word = request.form.get("search_word")
-                if len(search_word) < 100:
+                search_word = request.form.get("search_word") 
+                if len(search_word) <= 100:
                     total = db_boardgames.count_search_boardgames(
                         search_word, 0, 10 * 60, None, 0, 100
                     )
@@ -127,7 +127,7 @@ def index() -> str:
                     boardgames = None
             case "better search activate":
                 boardgames = db_boardgames.get_boardgame_page(page)
-                better_search = not better_search        
+                better_search = not better_search
             case "better search":
                 try:
                     error_text = ""
@@ -142,7 +142,7 @@ def index() -> str:
                     category_id = index_validate_category_id()
                     error_text = error_text.strip()
 
-                    search_word = request.form.get("search_word")
+                    search_word = request.form.get("search_word") 
 
                     if len(error_text) == 0:
                         total = db_boardgames.count_search_boardgames(
@@ -295,7 +295,7 @@ def create_user() -> Response | str:
             try:
                 db_users.insert_user(username, password)
             except DatabaseError:
-                 error_text.append("valitse toinen käyttäjä nimi")
+                error_text.append("valitse toinen käyttäjä nimi")
 
         if len(error_text) > 1:
             return render_template(
