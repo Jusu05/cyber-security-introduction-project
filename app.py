@@ -13,10 +13,14 @@ import db_reservations
 import db_reviews
 import db_users
 import db_users_boardgames
-from security import LoginManager, login_user, login_required, \
-     logout_user, current_user
+from security import LoginManager, login_user, logout_user, current_user
+
 # fix A05 Injection vulnerable by no csfr protection
 # from security import CSRFProtect
+
+# fix A01 Broken Access Control by no accses control
+# from security import login_required
+
 from env_parser import load_dotenv
 from datatypes import Boardgame, DatabaseError, Photo, Review, User
 
@@ -345,7 +349,8 @@ def user_photo(username: str) -> Response:
 
 
 @app.route("/logout", methods=["POST"])
-@login_required
+# fix A01 Broken Access Control by no accses control
+# @login_required
 def logout() -> Response:
     session.pop(str(current_user.id), None)
     logout_user()
@@ -353,7 +358,8 @@ def logout() -> Response:
 
 
 @app.route("/user", methods=["GET", "POST"])
-@login_required
+# fix A01 Broken Access Control by no accses control
+# @login_required
 def user_page() -> Response | str:
     page_size = int(os.getenv("PAGE_SIZE"))
 
@@ -649,7 +655,8 @@ def read_boardgame_form(boardgame: Boardgame) -> tuple[Boardgame, str | None]:
     )
 
 
-@login_required
+# fix A01 Broken Access Control by no accses control
+# @login_required
 def boardgame_page_edit(
     boardgame: Boardgame,
     reviews: list[Review],
@@ -667,7 +674,8 @@ def boardgame_page_edit(
     )
 
 
-@login_required
+# fix A01 Broken Access Control by no accses control
+# @login_required
 def boardgame_page_delete(
     boardgame: Boardgame,
     reviews: list[Review],
@@ -691,7 +699,8 @@ def boardgame_page_delete(
     )
 
 
-@login_required
+# fix A01 Broken Access Control by no accses control
+# @login_required
 def boardgame_page_delete_confirm(boardgame_id: int) -> Response:
     boardgame = db_boardgames.get_boardgame_by_id(boardgame_id)
     if not user_owns_boardgame(boardgame_id):
@@ -709,7 +718,8 @@ def boardgame_page_delete_confirm(boardgame_id: int) -> Response:
     return redirect(url_for("index"))
 
 
-@login_required
+# fix A01 Broken Access Control by no accses control
+# @login_required
 def boardgame_page_update(
     boardgame_id: int,
     reviews: list[Review],
@@ -740,7 +750,8 @@ def boardgame_page_update(
     )
 
 
-@login_required
+# fix A01 Broken Access Control by no accses control
+# @login_required
 def boardgame_page_review(
     boardgame: Boardgame,
     reviews: list[Review],
@@ -758,7 +769,8 @@ def boardgame_page_review(
     )
 
 
-@login_required
+# fix A01 Broken Access Control by no accses control
+# @login_required
 def boardgame_page_change_copies(
     target: str,
     boardgame: Boardgame,
@@ -783,7 +795,8 @@ def change_total_copies(boardgame_id: int, change: int) -> int:
     return total
 
 
-@login_required
+# fix A01 Broken Access Control by no accses control
+# @login_required
 def boardgame_page_reserve(
     boardgame: Boardgame,
     reviews: list[Review],
@@ -845,7 +858,8 @@ def get_dates() -> tuple[str, str, str]:
     )
 
 
-@login_required
+# fix A01 Broken Access Control by no accses control
+# @login_required
 def boardgame_page_add_photo(
     boardgame: Boardgame,
     reviews: list[Review],
@@ -856,7 +870,8 @@ def boardgame_page_add_photo(
     return add_photo(boardgame, reviews, review_page_info)
 
 
-@login_required
+# fix A01 Broken Access Control by no accses control
+# @login_required
 def boardgame_page_delete_photo(
     boardgame: Boardgame,
     reviews: list[Review],
@@ -923,7 +938,8 @@ def boardgame_photo(boardgame_id: int, photo_id: int) -> Response:
 
 
 @app.route("/add_boardgame", methods=["GET", "POST"])
-@login_required
+# fix A01 Broken Access Control by no accses control
+# @login_required
 def add_boardgame() -> Response | str:
     boardgames = None
     total = 0
@@ -993,7 +1009,8 @@ def get_form_boardgame() -> Boardgame | None:
     return db_boardgames.get_boardgame_by_id(boardgame_id)
 
 
-@login_required
+# fix A01 Broken Access Control by no accses control
+# @login_required
 def add_boardgame_edit(boardgame_id: int | None = None) -> Response | str:
     if not boardgame_id:
         boardgame = get_form_boardgame()
@@ -1012,7 +1029,8 @@ def add_boardgame_edit(boardgame_id: int | None = None) -> Response | str:
     return render_edit_boardgame(boardgame, photo, edit_total(boardgame.id)[0])
 
 
-@login_required
+# fix A01 Broken Access Control by no accses control
+# @login_required
 def add_boardgame_create() -> Response | str:
     error_text = None
     boardgame_name = request.form.get("boardgame_name", "").strip()
@@ -1054,7 +1072,8 @@ def add_boardgame_create() -> Response | str:
     )
 
 
-@login_required
+# fix A01 Broken Access Control by no accses control
+# @login_required
 def add_boardgame_confirm() -> Response | str:
     boardgame = get_form_boardgame()
     if not boardgame:
@@ -1093,7 +1112,8 @@ def add_boardgame_confirm() -> Response | str:
     )
 
 
-@login_required
+# fix A01 Broken Access Control by no accses control
+# @login_required
 def add_boardgame_cancel() -> Response:
     new_game_id = user_session().pop("new_game_added", None)
     if not new_game_id:
@@ -1107,7 +1127,8 @@ def add_boardgame_cancel() -> Response:
     return redirect(url_for("index"))
 
 
-@login_required
+# fix A01 Broken Access Control by no accses control
+# @login_required
 def add_boardgame_change_copies(target: str) -> Response | str:
     boardgame = get_form_boardgame()
     if not boardgame:
@@ -1122,7 +1143,8 @@ def add_boardgame_change_copies(target: str) -> Response | str:
     return render_edit_boardgame(boardgame, photo, total)
 
 
-@login_required
+# fix A01 Broken Access Control by no accses control
+# @login_required
 def add_boardgame_photo() -> Response | str:
     boardgame = get_form_boardgame()
     if not boardgame:
@@ -1136,7 +1158,8 @@ def add_boardgame_photo() -> Response | str:
     return add_photo(boardgame)
 
 
-@login_required
+# fix A01 Broken Access Control by no accses control
+# @login_required
 def add_boardgame_delete_photo() -> Response | str:
     boardgame = get_form_boardgame()
 
@@ -1146,7 +1169,8 @@ def add_boardgame_delete_photo() -> Response | str:
     return delete_photo(boardgame)
 
 
-@login_required
+# fix A01 Broken Access Control by no accses control
+# @login_required
 def add_boardgame_step_photo(step: int) -> Response | str:
     boardgame = get_form_boardgame()
 
