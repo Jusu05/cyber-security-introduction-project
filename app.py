@@ -12,8 +12,10 @@ import db_reservations
 import db_reviews
 import db_users
 import db_users_boardgames
-from security import CSRFProtect, LoginManager, login_user, login_required, \
+from security import LoginManager, login_user, login_required, \
      logout_user, current_user
+# fix A05 Injection vulnerable by no csfr protection
+# from security import CSRFProtect
 from env_parser import load_dotenv
 from datatypes import Boardgame, DatabaseError, Photo, Review, User
 
@@ -25,7 +27,8 @@ app.config.from_mapping(
     SECRET_KEY=os.getenv("SECRET_KEY"),
     MAX_CONTENT_LENGTH=1024 * 1024,
 )
-csrf = CSRFProtect(app)
+# fix A05 Injection vulnerable by no csfr protection
+# csrf = CSRFProtect(app)
 login_manager = LoginManager(app)
 login_manager.login_view = "login"
 

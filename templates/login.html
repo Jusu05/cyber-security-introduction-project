@@ -6,7 +6,8 @@
 <div class="login-screen">
     <h1>{% if login_screen %}Kirjautuminen{% else %}Käyttäjän luominen{% endif %}</h1>
     <form method="POST">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+        <!-- fix A05 Injection vulnerable by no csfr protection" -->
+        <!-- <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/> -->
         <div>
             <label for="username">Nimi</label>
             <input type="text" id="username" name="username" value="{{ request.form.get('username', '') }}" maxlength="100" autocomplete="username" required>

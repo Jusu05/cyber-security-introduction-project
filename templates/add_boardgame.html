@@ -6,7 +6,8 @@
 <div class="search-container">
     <h1>Lautapelin lisääminen</h1>
     <form id="search" method="POST">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+        <!-- fix A05 Injection vulnerable by no csfr protection" -->
+        <!-- <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/> -->
         <input type="hidden" name="selected boardgames" value="{{ boardgame_page_info[0] if boardgame_page_info else 0 }}">
         <div style="display: flex; gap: 5px;">
             <label for="search_word">Lisättävän lautapelin nimi:</label>
@@ -20,7 +21,8 @@
     <div>
         {% for boardgame in boardgames %}
             <form id="{{ boardgame.name }}" method="POST">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <!-- fix A05 Injection vulnerable by no csfr protection" -->
+                <!-- <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/> -->
                 <input type="hidden" name="boardgame_id" value="{{ boardgame.id }}">
                 <button name="target" value="edit" type="submit" class="button-none-style" form="{{ boardgame.name }}">
                     <div class="boardgame-card">
@@ -37,7 +39,8 @@
         {% endfor %}
         {% if boardgame_page_info %}
             <form id="pagination" method="POST">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <!-- fix A05 Injection vulnerable by no csfr protection" -->
+                <!-- <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/> -->
                 <input type="hidden" name="search_word" value="{{ search_word }}">
                 {{ page_selector_input(boardgame_page_info[0], boardgame_page_info[1], boardgame_page_info[2], "boardgames") }}
             </form>
@@ -47,7 +50,8 @@
 
 {% if search_word %}
     <form id="new_game" method="POST">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+        <!-- fix A05 Injection vulnerable by no csfr protection" -->
+        <!-- <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/> -->
         <input type="hidden" name="boardgame_name" value="{{ search_word }}">
         {% if boardgame_page_info %}
             <input type="hidden" name="selected boardgames" value="{{ boardgame_page_info[0] }}">

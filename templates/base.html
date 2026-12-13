@@ -61,7 +61,8 @@
                     <li><a href="{{ url_for('add_boardgame') }}" class="nav-link">Lisää peli</a></li>
                     <li>
                         <form method="POST" action="{{ url_for('logout') }}">
-                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                            <!-- fix A05 Injection vulnerable by no csfr protection" -->
+                            <!-- <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/> -->
                             <button type="submit" class="nav-link">Ulos kirjautuminen</button>
                         </form>
                     </li>

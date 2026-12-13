@@ -5,7 +5,8 @@
 {% block content %}
 <div class="search-container">
     <form method="POST">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+        <!-- fix A05 Injection vulnerable by no csfr protection" -->
+        <!-- <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/> -->
         <input type="hidden" name="selected boardgames" value="{{ boardgame_page_info[0] if boardgame_page_info else 0 }}">
         <input type="hidden" name="better search bool" value="{{ better_search if better_search else False }}">
         {# First submit button is the one Enter presses: search, not the toggle. #}
@@ -55,7 +56,8 @@
 </div>
 
 <form method="POST">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+    <!-- fix A05 Injection vulnerable by no csfr protection" -->
+    <!-- <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/> -->
     <input type="hidden" name="selected boardgames" value="{{ boardgame_page_info[0] if boardgame_page_info else 0 }}">
     <input type="hidden" name="mode" value="{{ mode }}">
     <input type="hidden" name="better search bool" value="{{ better_search if better_search else False }}">

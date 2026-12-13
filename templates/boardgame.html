@@ -11,7 +11,8 @@
 
 {% block content %}
 <form method="POST" enctype="multipart/form-data">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+    <!-- fix A05 Injection vulnerable by no csfr protection" -->
+    <!-- <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/> -->
     <input type="hidden" name="selected review" value="{{ review_page_info[0] if review_page_info else 0 }}">
     <input name="photo_id" value="{{ photo.id }}" type="hidden">
     {# The first submit button is the one Enter presses, so it must match the

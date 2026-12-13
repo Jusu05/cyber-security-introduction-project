@@ -4,7 +4,8 @@
 
 {% block content %}
 <form method="POST" enctype="multipart/form-data">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+    <!-- fix A05 Injection vulnerable by no csfr protection" -->
+    <!-- <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/> -->
     <input type="hidden" name="selected boardgames" value="{{ boardgames_page[0] if boardgames_page else 0 }}">
     <input type="hidden" name="selected reservation" value="{{ reservation_page_info[0] if reservation_page_info else 0 }}">
     {% if edit %}
