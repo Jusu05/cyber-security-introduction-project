@@ -4,7 +4,7 @@ from datetime import date, datetime, timedelta
 
 from flask import Flask, Response, render_template, redirect, request, \
     session, url_for
-# A04 Cryptographic Failures vulnerable by no password hashing
+# A07 Authentication Failures vulnerable by no password hashing
 # from werkzeug.security import generate_password_hash, check_password_hash
 
 import db_boardgames
@@ -280,7 +280,7 @@ def login() -> Response | str:
 
         user = db_users.get_user_by_username(username)
 
-        # A04 Cryptographic Failures vulnerable by no password hashing
+        # A07 Authentication Failures vulnerable by no password hashing
         # if user and password and check_password_hash(user.password, password):
         if user and password:
             login_user(user)
@@ -315,7 +315,7 @@ def create_user() -> Response | str:
             error_text.append("salasanat eivät ole samoja")
 
         if len(error_text) == 1:
-            # A04 Cryptographic Failures vulnerable by no password hashing
+            # A07 Authentication Failures vulnerable by no password hashing
             # password = generate_password_hash(password_1)
             password = password_1
 
@@ -453,7 +453,7 @@ def update_user_info() -> str | None:
         errors.append("käyttäjänimi on liian pitkä")
 
     if new_password or repeated_password:
-        # A04 Cryptographic Failures vulnerable by no password hashing
+        # A07 Authentication Failures vulnerable by no password hashing
         # if not check_password_hash(
         #     current_user.password, request.form.get("current_password", "")
         # ):
@@ -466,7 +466,7 @@ def update_user_info() -> str | None:
         elif new_password != repeated_password:
             errors.append("uudet salasanat eivät ole samoja")
         elif not errors:
-            # A04 Cryptographic Failures vulnerable by no password hashing
+            # A07 Authentication Failures vulnerable by no password hashing
             # password_hash = generate_password_hash(new_password)
             password_hash = new_password
 
