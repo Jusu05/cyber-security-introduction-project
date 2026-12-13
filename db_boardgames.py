@@ -183,7 +183,7 @@ def delete_boardgame(boardgame: Boardgame, user_id: int) -> None:
             return
 
         for table in (
-            "photos", "ratings", "reservation", "boardgame_categories"
+            "photos", "ratings", "reservations", "boardgame_categories"
         ):
             conn.execute(
                 f"DELETE FROM {table} WHERE boardgame_id = ?",

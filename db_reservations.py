@@ -20,7 +20,7 @@ def insert_reservation(
     with conn.transaction() as conn:
         overlapping_count = conn.execute("""
             SELECT COUNT(*)
-            FROM reservation
+            FROM reservations
             WHERE boardgame_id = ?
                 AND NOT (end_time <= ? OR start_time >= ?)
         """, (boardgame_id, start_text, end_text)).fetchone()[0]
@@ -51,7 +51,7 @@ def insert_reservation(
             WHERE user_id = ? AND boardgame_id = ?
         """, (owner[0], boardgame_id))
         conn.execute("""
-            INSERT INTO reservation
+            INSERT INTO reservations
                 (start_time, end_time, reserver, game_owner, boardgame_id)
             VALUES (?, ?, ?, ?, ?)
         """, (start_text, end_text, user_id, owner[0], boardgame_id))
@@ -63,7 +63,7 @@ def has_user_reserved_boardgame(user_id: int, boardgame_id: int) -> bool:
     now = datetime.now()
     reserved = conn.read("""
         SELECT 1
-        FROM reservation
+        FROM reservations
         WHERE reserver = ?
             AND boardgame_id = ?
             AND end_time > ?
@@ -78,7 +78,7 @@ def can_be_reserved(boardgame_id: int, start: datetime, end: datetime) -> bool:
         SELECT
             (
                 SELECT COUNT(*)
-                FROM reservation
+                FROM reservations
                 WHERE boardgame_id = ?
                     AND NOT (end_time <= ? OR start_time >= ?)
             ) < (
@@ -97,7 +97,7 @@ def get_boardgame_names_with_user_has_active_reservation(
     conn = SqlConnection(os.getenv("DATABASE_NAME"))
     reservations = conn.read("""
         SELECT b.name
-        FROM reservation r
+        FROM reservations r
         JOIN boardgames b ON b.id = r.boardgame_id
         WHERE r.end_time > ?
             AND r.reserver = ?
@@ -117,34 +117,34 @@ def set_boardgame_returned(boardgame: Boardgame, user_id: int) -> None:
     now = format_time(datetime.now())
 
     with conn.transaction() as conn:
-        reservation = conn.execute("""
+        reservations = conn.execute("""
             SELECT id, game_owner
-            FROM reservation
+            FROM reservations
             WHERE boardgame_id = ? AND reserver = ? AND end_time > ?
             ORDER BY id DESC
             LIMIT 1
         """, (boardgame.id, user_id, now)).fetchone()
-        if reservation is None:
+        if reservations is None:
             return
 
         conn.execute("""
-            UPDATE reservation
+            UPDATE reservations
             SET end_time = ?, start_time = MIN(start_time, ?)
             WHERE id = ?
-        """, (now, now, reservation[0]))
+        """, (now, now, reservations[0]))
         conn.execute("""
             UPDATE users_boardgames
             SET reserved_user_games = MAX(reserved_user_games - 1, 0),
                 user_games = user_games + 1
             WHERE boardgame_id = ? AND user_id = ?
-        """, (boardgame.id, reservation[1]))
+        """, (boardgame.id, reservations[1]))
 
 
 def get_number_of_user_reservations(user_id: int) -> int:
     conn = SqlConnection(os.getenv("DATABASE_NAME"))
     n = conn.read("""
         SELECT COUNT(*)
-        FROM reservation
+        FROM reservations
         WHERE reserver = ? AND end_time > ?
     """, (user_id, format_time(datetime.now())))
     return n[0][0]
