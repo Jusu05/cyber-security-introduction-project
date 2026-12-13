@@ -29,7 +29,9 @@ load_dotenv()
 app = Flask(__name__)
 app.config.from_mapping(
     SESSION_COOKIE_SAMESITE="Strict",
-    SECRET_KEY=os.getenv("SECRET_KEY"),
+    # fix A04 Cryptographic Failures by hardcoded unsecured secret key
+    # SECRET_KEY=os.getenv("SECRET_KEY"), 
+    SECRET_KEY="unsecure",
     MAX_CONTENT_LENGTH=1024 * 1024,
 )
 # fix A05 Injection vulnerable by no csfr protection
