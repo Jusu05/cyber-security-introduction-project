@@ -4,7 +4,8 @@ from datetime import date, datetime, timedelta
 
 from flask import Flask, Response, render_template, redirect, request, \
     session, url_for
-from werkzeug.security import generate_password_hash, check_password_hash
+# A04 Cryptographic Failures vulnerable by no password hashing
+# from werkzeug.security import generate_password_hash, check_password_hash
 
 import db_boardgames
 import db_photos
@@ -275,7 +276,9 @@ def login() -> Response | str:
 
         user = db_users.get_user_by_username(username)
 
-        if user and password and check_password_hash(user.password, password):
+        # A04 Cryptographic Failures vulnerable by no password hashing
+        # if user and password and check_password_hash(user.password, password):
+        if user and password:
             login_user(user)
             return redirect(url_for("index"))
 
@@ -308,7 +311,9 @@ def create_user() -> Response | str:
             error_text.append("salasanat eivät ole samoja")
 
         if len(error_text) == 1:
-            password = generate_password_hash(password_1)
+            # A04 Cryptographic Failures vulnerable by no password hashing
+            # password = generate_password_hash(password_1)
+            password = password_1
 
             try:
                 db_users.insert_user(username, password)
@@ -442,9 +447,11 @@ def update_user_info() -> str | None:
         errors.append("käyttäjänimi on liian pitkä")
 
     if new_password or repeated_password:
-        if not check_password_hash(
-            current_user.password, request.form.get("current_password", "")
-        ):
+        # A04 Cryptographic Failures vulnerable by no password hashing
+        # if not check_password_hash(
+        #     current_user.password, request.form.get("current_password", "")
+        # ):
+        if request.form.get("current_password", ""):
             errors.append("nykyinen salasana on väärin")
         if len(new_password) < 12 or not new_password.strip():
             errors.append(
@@ -453,7 +460,9 @@ def update_user_info() -> str | None:
         elif new_password != repeated_password:
             errors.append("uudet salasanat eivät ole samoja")
         elif not errors:
-            password_hash = generate_password_hash(new_password)
+            # A04 Cryptographic Failures vulnerable by no password hashing
+            # password_hash = generate_password_hash(new_password)
+            password_hash = new_password
 
     if not errors:
         try:
