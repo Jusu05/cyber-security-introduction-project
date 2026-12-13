@@ -24,7 +24,9 @@ sqlite3 data.db < init.sql
 cp .env.example .env
 python3 -m venv .venv
 .venv/bin/activate
-pip install flask
+# fix A03 Software Supply Chain Failures by using old Flask version
+# pip install Flask
+pip install Flask==3.0.0
 ```
 ### Launch
 ```bash
